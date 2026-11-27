@@ -7272,13 +7272,5 @@ body.about-active-view .main-content {
   color: var(--text-primary);
 }
 
-.typing-viewport-wrapper.is-read-active .verse-block.is-active-verse {
-  background: rgba(16, 185, 129, 0.08);
-  border-radius: 6px;
-}
-
-[data-theme="dark"] .typing-viewport-wrapper.is-read-active .verse-block.is-active-verse {
-  background: rgba(52, 211, 153, 0.11);
-}
 
 
