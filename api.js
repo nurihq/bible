@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js?v=20261127_v2';
+import { CONFIG } from './config.js?v=20261127_v3';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
@@ -8,7 +8,7 @@ import {
   TOTAL_BIBLE_VERSES,
   getChapterVerseCount,
   getBookById
-} from './bible-data.js?v=20261127_v2';
+} from './bible-data.js?v=20261127_v3';
 
 const STORAGE_PREFIX = 'bible_app_';
 const AUTH_TOKEN_KEY = `${STORAGE_PREFIX}auth_token`;
@@ -88,41 +88,41 @@ export const Auth = {
   }
 };
 
-let isRefreshingToken = false;
+let refreshTokenPromise = null;
 export async function attemptSilentGoogleRefresh() {
-  if (isRefreshingToken) return false;
-  isRefreshingToken = true;
+  if (refreshTokenPromise) return refreshTokenPromise;
 
-  try {
-    // Try refreshing via Firebase Auth if an active Firebase session exists
-    if (CONFIG.FIREBASE_CONFIG) {
-      const [{ initializeApp, getApps }, { getAuth }] = await Promise.all([
-        import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js'),
-        import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js')
-      ]);
-      const apps = getApps();
-      const app = apps.length > 0 ? apps[0] : initializeApp(CONFIG.FIREBASE_CONFIG);
-      const auth = getAuth(app);
-      if (typeof auth.authStateReady === 'function') {
-        await auth.authStateReady();
-      }
-      if (auth.currentUser) {
-        const freshToken = await auth.currentUser.getIdToken(true);
-        if (freshToken) {
-          Auth.setToken(freshToken);
-          Auth.setSessionExpiry();
-          isRefreshingToken = false;
-          return true;
+  refreshTokenPromise = (async () => {
+    try {
+      // Try refreshing via Firebase Auth if an active Firebase session exists
+      if (CONFIG.FIREBASE_CONFIG) {
+        const [{ initializeApp, getApps }, { getAuth }] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js')
+        ]);
+        const apps = getApps();
+        const app = apps.length > 0 ? apps[0] : initializeApp(CONFIG.FIREBASE_CONFIG);
+        const auth = getAuth(app);
+        if (typeof auth.authStateReady === 'function') {
+          await auth.authStateReady();
         }
-      } else {
-        // Firebase auth state is ready and no user session exists
-        Auth.signOut();
+        if (auth.currentUser) {
+          const freshToken = await auth.currentUser.getIdToken(true);
+          if (freshToken) {
+            Auth.setToken(freshToken);
+            Auth.setSessionExpiry();
+            return true;
+          }
+        }
       }
-    }
-  } catch (e) {}
+    } catch (e) {}
 
-  isRefreshingToken = false;
-  return false;
+    return false;
+  })().finally(() => {
+    refreshTokenPromise = null;
+  });
+
+  return refreshTokenPromise;
 }
 
 let firebaseObserverInitialized = false;

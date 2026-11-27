@@ -1,7 +1,7 @@
-import { CONFIG } from '../config.js?v=20261127_v2';
-import { Auth, Api } from '../api.js?v=20261127_v2';
-import { trackEvent } from '../analytics.js?v=20261127_v2';
-import { navigate } from '../router.js?v=20261127_v2';
+import { CONFIG } from '../config.js?v=20261127_v3';
+import { Auth, Api } from '../api.js?v=20261127_v3';
+import { trackEvent } from '../analytics.js?v=20261127_v3';
+import { navigate } from '../router.js?v=20261127_v3';
 
 let firebaseAuthInstance = null;
 let googleProviderInstance = null;
@@ -114,8 +114,8 @@ export function renderSignInScreen(container) {
         const result = await signInWithPopup(auth, provider);
         const credential = GoogleAuthProvider.credentialFromResult(result);
 
-        // Extract the Google OAuth 2.0 ID token (verified by our Nuri AWS Lambda oauth2 tokeninfo endpoint)
-        const idToken = credential?.idToken || (await result.user.getIdToken());
+        // Prefer Firebase ID token so silent refresh via auth.currentUser.getIdToken(true) stays seamless
+        const idToken = (await result.user.getIdToken()) || credential?.idToken;
         Auth.setToken(idToken);
 
         let sub = result.user.providerData?.[0]?.uid || result.user.uid;
@@ -145,7 +145,11 @@ export function renderSignInScreen(container) {
           })
           .catch(() => {});
 
-        navigate('/typing');
+        let returnTo = '/';
+        try {
+          returnTo = sessionStorage.getItem('bible_signin_return_to') || '/';
+        } catch (e) {}
+        navigate(returnTo === '/signin' ? '/' : returnTo);
       } catch (err) {
         if (btnLabel) btnLabel.textContent = 'Sign in with Google';
         googleBtn.disabled = false;
@@ -163,7 +167,11 @@ export function renderSignInScreen(container) {
   if (unauthBtn) {
     unauthBtn.addEventListener('click', () => {
       trackEvent('continue_unauthenticated');
-      navigate('/typing');
+      let returnTo = '/';
+      try {
+        returnTo = sessionStorage.getItem('bible_signin_return_to') || '/';
+      } catch (e) {}
+      navigate(returnTo === '/signin' ? '/' : returnTo);
     });
   }
 }

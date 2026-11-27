@@ -1,5 +1,5 @@
-import { Navbar } from './components/navbar.js?v=20261127_v2';
-import { initPullToRefresh } from './components/pull-to-refresh.js?v=20261127_v2';
+import { Navbar } from './components/navbar.js?v=20261127_v3';
+import { initPullToRefresh } from './components/pull-to-refresh.js?v=20261127_v3';
 import {
   Auth,
   syncLocalToCloud,
@@ -10,20 +10,20 @@ import {
   setActiveModePref,
   getLocalStore,
   initFirebaseAuthObserver
-} from './api.js?v=20261127_v2';
-import { initGA, trackPageView } from './analytics.js?v=20261127_v2';
-import { getBookById, replenishRandomVersePreloads, getNextPreloadedRandomVerse } from './bible-data.js?v=20261127_v2';
-import { navigate, parseActiveRoute } from './router.js?v=20261127_v2';
-export { navigate, parseActiveRoute } from './router.js?v=20261127_v2';
+} from './api.js?v=20261127_v3';
+import { initGA, trackPageView } from './analytics.js?v=20261127_v3';
+import { getBookById, replenishRandomVersePreloads, getNextPreloadedRandomVerse } from './bible-data.js?v=20261127_v3';
+import { navigate, parseActiveRoute } from './router.js?v=20261127_v3';
+export { navigate, parseActiveRoute } from './router.js?v=20261127_v3';
 
-import { renderSignInScreen } from './screens/signin.js?v=20261127_v2';
-import { renderLandingScreen } from './screens/home.js?v=20261127_v2';
-import { renderTypingScreen } from './screens/typing.js?v=20261127_v2';
-import { renderProgressScreen } from './screens/progress.js?v=20261127_v2';
-import { renderDrawingsScreen } from './screens/drawings.js?v=20261127_v2';
-import { renderFavoritesScreen } from './screens/favorites.js?v=20261127_v2';
-import { renderBookmarksScreen } from './screens/bookmarks.js?v=20261127_v2';
-import { renderAboutScreen, renderCharitiesScreen } from './screens/about.js?v=20261127_v2';
+import { renderSignInScreen } from './screens/signin.js?v=20261127_v3';
+import { renderLandingScreen } from './screens/home.js?v=20261127_v3';
+import { renderTypingScreen } from './screens/typing.js?v=20261127_v3';
+import { renderProgressScreen } from './screens/progress.js?v=20261127_v3';
+import { renderDrawingsScreen } from './screens/drawings.js?v=20261127_v3';
+import { renderFavoritesScreen } from './screens/favorites.js?v=20261127_v3';
+import { renderBookmarksScreen } from './screens/bookmarks.js?v=20261127_v3';
+import { renderAboutScreen, renderCharitiesScreen } from './screens/about.js?v=20261127_v3';
 
 class App {
   constructor() {
@@ -151,6 +151,12 @@ class App {
     // Re-render navbar (and global unauthenticated warning banner on non-landing/non-signin screens)
     this.navbar.render(this.navContainer, path);
 
+    if (path !== '/signin') {
+      try {
+        sessionStorage.setItem('bible_signin_return_to', path + (window.location.search || ''));
+      } catch (e) {}
+    }
+
     if (path === '/' || path === '') {
       document.title = 'Promises to Creation — Bible Typing, Speaking & Drawing App';
       trackPageView('/', document.title);
@@ -160,7 +166,11 @@ class App {
 
     if (path === '/signin') {
       if (Auth.isAuthenticated()) {
-        navigate(`/${getActiveModePref()}`);
+        let returnTo = '/';
+        try {
+          returnTo = sessionStorage.getItem('bible_signin_return_to') || '/';
+        } catch (e) {}
+        navigate(returnTo === '/signin' ? '/' : returnTo, { replace: true });
         return;
       }
       document.title = 'Sign In | Promises to Creation';
