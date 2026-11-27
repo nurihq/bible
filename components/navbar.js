@@ -9,16 +9,16 @@ import {
   getAllMeditations,
   getAllFavorites,
   getAllBookmarks
-} from '../api.js?v=20261121_v20';
+} from '../api.js?v=20261127_v1';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
   getBookById,
   getChapterVerseCount,
   searchBibleChapters
-} from '../bible-data.js?v=20261121_v20';
-import { trackEvent } from '../analytics.js?v=20261121_v20';
-import { navigate } from '../router.js?v=20261121_v20';
+} from '../bible-data.js?v=20261127_v1';
+import { trackEvent } from '../analytics.js?v=20261127_v1';
+import { navigate } from '../router.js?v=20261127_v1';
 
 function escapeHtml(str) {
   return String(str)
@@ -104,7 +104,7 @@ export class Navbar {
 
   /** Current passage derived from the route (falls back to last opened chapter) */
   getCurrentPassage(cleanPath) {
-    const m = (cleanPath || '').match(/^\/(?:typing|type|speak|draw|promises)\/(\d+)\/(\d+)(?:\/(\d+))?/);
+    const m = (cleanPath || '').match(/^\/(?:typing|type|speak|draw|listen|read|promises)\/(\d+)\/(\d+)(?:\/(\d+))?/);
     if (m) {
       return { bookId: Number(m[1]), chapter: Number(m[2]), verse: m[3] ? Number(m[3]) : null };
     }
@@ -433,8 +433,9 @@ export class Navbar {
       cleanPath === '/type' ||
       cleanPath === '/speak' ||
       cleanPath === '/listen' ||
+      cleanPath === '/read' ||
       cleanPath === '/draw' ||
-      /^\/(?:typing|type|speak|draw|listen|promises)\//.test(cleanPath);
+      /^\/(?:typing|type|speak|draw|listen|read|promises)\//.test(cleanPath);
     const isProgressActive = cleanPath === '/progress';
     const isDrawingsActive = cleanPath === '/drawings' || cleanPath === '/meditations';
     const isFavoritesActive = cleanPath === '/favorites';

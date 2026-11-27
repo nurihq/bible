@@ -16,7 +16,7 @@ import {
   createBookmark,
   updateBookmarkLocation,
   findBookmarkByName
-} from '../api.js?v=20261121_v20';
+} from '../api.js?v=20261127_v1';
 import {
   getBookById,
   getNextChapterRef,
@@ -27,10 +27,10 @@ import {
   fetchChapterVerses,
   getCachedChapterVerses,
   prefetchChapterVerses
-} from '../bible-data.js?v=20261121_v20';
-import { generateArtBackgroundSvg } from '../meditate-art.js?v=20261121_v20';
-import { trackEvent } from '../analytics.js?v=20261121_v20';
-import { navigate } from '../router.js?v=20261121_v20';
+} from '../bible-data.js?v=20261127_v1';
+import { generateArtBackgroundSvg } from '../meditate-art.js?v=20261127_v1';
+import { trackEvent } from '../analytics.js?v=20261127_v1';
+import { navigate } from '../router.js?v=20261127_v1';
 
 export { renderLandingScreen as renderHomeScreen };
 
@@ -392,14 +392,18 @@ export function renderLandingScreen(container) {
 
   function navigateToPracticeScreen(verse) {
     if (!verse || !verse.bookId || !verse.chapter || !verse.verse) return;
-    const mode = getActiveModePref() || 'type';
+    const mode = getActiveModePref() || 'read';
     if (verse.text) {
       try {
         sessionStorage.setItem(`bible_single_verse_${verse.bookId}_${verse.chapter}_${verse.verse}`, verse.text);
       } catch (e) {}
     }
     trackEvent('votd_card_click', { ref: `${verse.bookName} ${verse.chapter}:${verse.verse}`, mode });
-    navigate(`/${mode}/${verse.bookId}/${verse.chapter}/${verse.verse}`);
+    if (mode === 'draw') {
+      navigate(`/draw/${verse.bookId}/${verse.chapter}/${verse.verse}`);
+      return;
+    }
+    navigate(`/${mode}/${verse.bookId}/${verse.chapter}?verse=${verse.verse}`);
   }
 
   function renderCard(animClass = '') {
@@ -414,7 +418,7 @@ export function renderLandingScreen(container) {
       prefetchChapterVerses(activeTranslation, currentVerse.bookId, currentVerse.chapter);
     }
     const isCompleted = isVerseCompletedForUser(currentVerse.bookId, currentVerse.chapter, currentVerse.verse);
-    const activeMode = getActiveModePref() || 'type';
+    const activeMode = getActiveModePref() || 'read';
     const isFav = isVerseFavorited(currentVerse.bookId, currentVerse.chapter, currentVerse.verse);
     const isBookmarked = isVerseBookmarked(currentVerse.bookId, currentVerse.chapter, currentVerse.verse);
 
@@ -467,7 +471,7 @@ export function renderLandingScreen(container) {
                     <span class="votd-ref-sub">${escapeHtml(activeTranslation)}</span>
                     ${currentVerse.theme ? `<span class="votd-tag">${escapeHtml(currentVerse.theme)}</span>` : ''}
                   </div>
-                  <div class="votd-action-hint" id="votd-open-verse-btn" role="button" tabindex="0" title="Open verse in ${activeMode} mode" aria-label="Open verse">
+                  <div class="votd-action-hint" id="votd-open-verse-btn" role="button" tabindex="0" title="${activeMode === 'draw' ? 'Open verse in draw mode' : `Open chapter in ${activeMode} mode`}" aria-label="Open verse">
                     <span class="votd-open-text">Open verse →</span>
                     <span class="votd-open-arrow">
                       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

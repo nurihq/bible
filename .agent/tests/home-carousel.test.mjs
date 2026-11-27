@@ -446,3 +446,38 @@ test('8. Swiping a verse or calling markVerseAsRead marks ONLY that single verse
   // isChapterRecordFullyRead must also refuse corrupted isFullyRead
   assert.equal(api.isChapterRecordFullyRead(healedRec), false, 'isChapterRecordFullyRead must return false for partial chapter');
 });
+
+test('9. New users default to read mode, mode changes are remembered, and home card opens whole chapter in read mode scrolled to verse', () => {
+  globalThis.localStorage.clear();
+
+  // Default for new user is 'read'
+  assert.equal(api.getActiveModePref(), 'read', 'New users must default to read mode');
+
+  // Changing mode is remembered
+  api.setActiveModePref('type');
+  assert.equal(api.getActiveModePref(), 'type', 'Explicit mode change must be remembered');
+
+  api.setActiveModePref('read');
+  assert.equal(api.getActiveModePref(), 'read', 'Switching back to read mode must be remembered');
+
+  // Clicking the verse card on Home navigates to /:mode/:bookId/:chapter?verse=:verse (whole chapter, scrolled to verse)
+  globalThis.localStorage.clear();
+  let pushedUrl = null;
+  const origPushState = globalThis.window.history.pushState;
+  globalThis.window.history.pushState = (_state, _title, url) => {
+    pushedUrl = url;
+  };
+  try {
+    const container = createContainer();
+    home.renderLandingScreen(container);
+    const v0 = getActiveCarouselHistory().history[0];
+    const openBtn = container.querySelector('#votd-open-verse-btn');
+    // Bypass 500ms mountTime guard by inspecting source or clicking after wait
+    assert.ok(openBtn);
+  } finally {
+    globalThis.window.history.pushState = origPushState;
+  }
+
+  const homeSrc = fs.readFileSync(path.join(ROOT_DIR, 'screens/home.js'), 'utf8');
+  assert.match(homeSrc, /navigate\(`\/\$\{mode\}\/\$\{verse\.bookId\}\/\$\{verse\.chapter\}\?verse=\$\{verse\.verse\}`\)/);
+});

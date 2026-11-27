@@ -12,7 +12,7 @@ import {
   getRandomVerseRef,
   getNextPreloadedRandomVerse,
   replenishRandomVersePreloads
-} from '../bible-data.js?v=20261121_v20';
+} from '../bible-data.js?v=20261127_v1';
 import {
   getLocalStore,
   getPreferredTranslation,
@@ -97,13 +97,13 @@ import {
   DEFAULT_MEDITATE_FONT_CASE,
   DEFAULT_MEDITATE_FONT_COLOR,
   DEFAULT_MEDITATE_BOX_WIDTH
-} from '../api.js?v=20261121_v20';
+} from '../api.js?v=20261127_v1';
 import {
   renderMeditateArtworkSvg,
   TOTAL_MEDITATE_ART_TEMPLATES
-} from '../meditate-art.js?v=20261121_v20';
-import { trackEvent } from '../analytics.js?v=20261121_v20';
-import { navigate } from '../router.js?v=20261121_v20';
+} from '../meditate-art.js?v=20261127_v1';
+import { trackEvent } from '../analytics.js?v=20261127_v1';
+import { navigate } from '../router.js?v=20261127_v1';
 
 function escapeHtml(str) {
   return String(str)
@@ -334,7 +334,7 @@ export function renderTypingScreen(container, params = {}) {
   let shuffleVerses = getShuffleVersesPref();
   let speakStrictness = getSpeakStrictnessPref();
   let speakTrackingMode = getSpeakTrackingModePref();
-  let activeMode = ['type', 'speak', 'draw', 'listen'].includes(params.mode) ? params.mode : getActiveModePref();
+  let activeMode = ['type', 'speak', 'draw', 'listen', 'read'].includes(params.mode) ? params.mode : getActiveModePref();
   if (!singleVerseMode && activeMode === 'draw') {
     activeMode = 'type';
   }
@@ -683,9 +683,9 @@ export function renderTypingScreen(container, params = {}) {
       if (vIsSpoken) modesDone.push('Spoken');
       if (vIsListened) modesDone.push('Listened');
       if (modesDone.length >= 2) {
-        const activeName = activeMode === 'listen' ? 'Listened' : (activeMode === 'speak' ? 'Spoken' : (activeMode === 'draw' ? 'Read' : 'Typed'));
+        const activeName = activeMode === 'listen' ? 'Listened' : (activeMode === 'speak' ? 'Spoken' : ((activeMode === 'draw' || activeMode === 'read') ? 'Read' : 'Typed'));
         const sortedModes = [...modesDone].sort((a, b) => (a === activeName ? -1 : b === activeName ? 1 : 0));
-        const icon = activeMode === 'listen' ? '🎧' : (activeMode === 'speak' ? '🗣️' : (activeMode === 'draw' ? '📖' : '✓'));
+        const icon = activeMode === 'listen' ? '🎧' : (activeMode === 'speak' ? '🗣️' : ((activeMode === 'draw' || activeMode === 'read') ? '📖' : '✓'));
         return `
           <span class="chapter-completed-pill is-both" title="Verse ${targetSingleVerseNum} completed (${sortedModes.join(' & ')})!">
             ${icon} Verse ${targetSingleVerseNum} ${sortedModes.join(' &amp; ')}${vRec?.bestWpm ? ` · Best ${vRec.bestWpm} WPM` : ''}
@@ -788,7 +788,7 @@ export function renderTypingScreen(container, params = {}) {
   const initialBadgeHtml = getProgressBadgeHtml();
   const initialHasBadge = Boolean(initialBadgeHtml && initialBadgeHtml.trim().length > 0);
   const initialIsMeditate = Boolean(singleVerseMode && activeMode === 'draw');
-  const initialStatsVisible = Boolean(showTypingStats && !initialIsMeditate);
+  const initialStatsVisible = Boolean(showTypingStats && !initialIsMeditate && activeMode !== 'read');
   const initialTagsVisible = Boolean(showProgressTags && initialHasBadge);
 
   container.innerHTML = `
@@ -809,7 +809,7 @@ export function renderTypingScreen(container, params = {}) {
             <button type="button" class="btn btn-primary btn-sm advance-step-btn is-ready" id="advance-step-btn" title="Verse complete! Click to advance (or press Enter)" hidden>
               ${(singleVerseMode && shuffleVerses) ? '🎲 Advance ›' : 'Advance ›'}
             </button>
-            <button type="button" class="btn btn-secondary btn-sm meditate-mark-read-btn" id="meditate-mark-read-btn" title="Mark this verse as read" ${singleVerseMode && activeMode === 'draw' ? '' : 'hidden'}>
+            <button type="button" class="btn btn-secondary btn-sm meditate-mark-read-btn" id="meditate-mark-read-btn" title="Mark as read" ${(singleVerseMode && activeMode === 'draw') || activeMode === 'read' ? '' : 'hidden'}>
               <span id="meditate-mark-read-label">📖 Mark Read</span>
             </button>
             <button
@@ -1083,6 +1083,21 @@ export function renderTypingScreen(container, params = {}) {
                 ⚙️
               </button>
             </div>
+
+            <!-- Mode 5: Read -->
+            <div class="mode-radio-item ${activeMode === 'read' ? 'is-selected' : ''}" data-mode-item="read">
+              <label class="mode-radio-label" for="mode-radio-read">
+                <input type="radio" name="bible-mode-radio" id="mode-radio-read" value="read" class="mode-radio-input" ${activeMode === 'read' ? 'checked' : ''} />
+                <span class="mode-radio-custom"></span>
+                <span class="mode-radio-info">
+                  <strong class="mode-radio-name">📖 Read</strong>
+                  <span class="mode-radio-desc">Read scripture cleanly at your own pace (${singleVerseMode ? 'Single Verse' : 'Chapter'})</span>
+                </span>
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm mode-settings-gear-btn" data-open-mode-settings="read" title="Read Mode Settings" aria-label="Read Mode Settings">
+                ⚙️
+              </button>
+            </div>
           </div>
 
           <div class="typing-options-footer">
@@ -1276,7 +1291,7 @@ export function renderTypingScreen(container, params = {}) {
               </div>
               <div class="typing-options-group">
                 <!-- Toggle: Live Stats Bar -->
-                <label class="typing-option-row" id="actions-stats-row" for="toggle-stats-checkbox" ${activeMode === 'draw' ? 'hidden' : ''}>
+                <label class="typing-option-row" id="actions-stats-row" for="toggle-stats-checkbox" ${(activeMode === 'draw' || activeMode === 'read') ? 'hidden' : ''}>
                   <span class="option-title">Show Live Stats Bar</span>
                   <input type="checkbox" id="toggle-stats-checkbox" class="option-switch" ${showTypingStats ? 'checked' : ''} />
                 </label>
@@ -1288,7 +1303,7 @@ export function renderTypingScreen(container, params = {}) {
                 </label>
 
                 <!-- Action: Restart Passage -->
-                <div class="typing-option-row option-action-row" id="actions-restart-row" ${activeMode === 'draw' ? 'hidden' : ''}>
+                <div class="typing-option-row option-action-row" id="actions-restart-row" ${(activeMode === 'draw' || activeMode === 'read') ? 'hidden' : ''}>
                   <span class="option-title">Cursor Position</span>
                   <button type="button" class="btn btn-secondary btn-sm" id="modal-restart-btn">↺ Reset to Start</button>
                 </div>
@@ -1485,7 +1500,8 @@ export function renderTypingScreen(container, params = {}) {
     }
     const hasBadge = Boolean(badgeHtml && badgeHtml.trim().length > 0);
     const isMeditate = Boolean(singleVerseMode && activeMode === 'draw');
-    const statsVisible = Boolean(showTypingStats && !isMeditate);
+    const isReadMode = activeMode === 'read';
+    const statsVisible = Boolean(showTypingStats && !isMeditate && !isReadMode);
     const tagsVisible = Boolean(showProgressTags && hasBadge);
 
     if (summaryMetricsGroup) {
@@ -1501,7 +1517,7 @@ export function renderTypingScreen(container, params = {}) {
 
   function syncAdvanceStepBtn() {
     if (!advanceStepBtn) return;
-    const shouldShow = Boolean(isCompleted && singleVerseMode && !autoAdvance && activeMode !== 'draw');
+    const shouldShow = Boolean(isCompleted && singleVerseMode && !autoAdvance && activeMode !== 'draw' && activeMode !== 'read');
     advanceStepBtn.hidden = !shouldShow;
     if (shouldShow) {
       advanceStepBtn.classList.remove('btn-secondary');
@@ -1559,6 +1575,8 @@ export function renderTypingScreen(container, params = {}) {
         desc.textContent = `Speak scripture aloud word by word (${singleVerseMode ? 'Single Verse' : 'Chapter'})`;
       } else if (desc && m === 'listen') {
         desc.textContent = `Listen to scripture read aloud with voice narration (${singleVerseMode ? 'Single Verse' : 'Chapter'})`;
+      } else if (desc && m === 'read') {
+        desc.textContent = `Read scripture cleanly at your own pace (${singleVerseMode ? 'Single Verse' : 'Chapter'})`;
       }
     });
 
@@ -1568,7 +1586,7 @@ export function renderTypingScreen(container, params = {}) {
     if (window.location.pathname !== cleanTargetUrl) {
       window.history.replaceState(null, '', cleanTargetUrl);
     }
-    const modeTitle = activeMode === 'speak' ? 'Speak' : (activeMode === 'draw' ? 'Draw' : (activeMode === 'listen' ? 'Listen' : 'Type'));
+    const modeTitle = activeMode === 'speak' ? 'Speak' : (activeMode === 'draw' ? 'Draw' : (activeMode === 'listen' ? 'Listen' : (activeMode === 'read' ? 'Read' : 'Type')));
     document.title = `${book.name} ${initialChapter}${singleVerseMode ? `:${targetSingleVerseNum || 1}` : ''} — ${modeTitle} | Promises to Creation`;
 
     setLastSelectedChapter(book.id, initialChapter, singleVerseMode ? (targetSingleVerseNum || 1) : (requestedStartVerse || null));
@@ -1631,7 +1649,7 @@ export function renderTypingScreen(container, params = {}) {
   }
 
   function switchActiveMode(newMode) {
-    if (!['type', 'draw', 'speak', 'listen'].includes(newMode)) return;
+    if (!['type', 'draw', 'speak', 'listen', 'read'].includes(newMode)) return;
     const prevMode = activeMode;
     if (prevMode === 'speak') stopSpeechRecognition();
     if (prevMode === 'listen') stopListenAudio();
@@ -1687,7 +1705,8 @@ export function renderTypingScreen(container, params = {}) {
     type: '⌨️ Type Mode Settings',
     draw: '🎨 Draw Mode Settings',
     speak: '🗣️ Speak Mode Settings',
-    listen: '🎧 Listen Mode Settings'
+    listen: '🎧 Listen Mode Settings',
+    read: '📖 Read Mode Settings'
   };
 
   function getModeSettingsPanelsForMode(targetMode) {
@@ -1700,7 +1719,7 @@ export function renderTypingScreen(container, params = {}) {
     if (targetMode === 'listen') {
       return [modeSettingsTypeSpeakBody, modeSettingsListenTuning].filter(Boolean);
     }
-    // Default: 'type' mode only shows Chapter / Single Verse scope settings
+    // 'type' and 'read' modes show Chapter / Single Verse scope settings
     return [modeSettingsTypeSpeakBody].filter(Boolean);
   }
 
@@ -1778,10 +1797,10 @@ export function renderTypingScreen(container, params = {}) {
       actionsMarkReadSection.hidden = Boolean(singleVerseMode && activeMode === 'draw');
     }
     if (actionsStatsRow) {
-      actionsStatsRow.hidden = activeMode === 'draw';
+      actionsStatsRow.hidden = activeMode === 'draw' || activeMode === 'read';
     }
     if (actionsRestartRow) {
-      actionsRestartRow.hidden = activeMode === 'draw';
+      actionsRestartRow.hidden = activeMode === 'draw' || activeMode === 'read';
     }
 
     // Return any previously moved panels to the Mode Settings modal card, then move ONLY
@@ -2094,14 +2113,19 @@ export function renderTypingScreen(container, params = {}) {
     }
 
     if (meditateMarkReadBtn && meditateMarkReadLbl) {
-      if (isVRead) {
+      const isTargetRead = (activeMode === 'read' && !singleVerseMode) ? isChRead : isVRead;
+      if (isTargetRead) {
         meditateMarkReadBtn.classList.add('is-read-active');
         meditateMarkReadLbl.textContent = '✓ Read';
-        meditateMarkReadBtn.title = `Verse ${activeVNum} is marked as read. Click to unmark.`;
+        meditateMarkReadBtn.title = (activeMode === 'read' && !singleVerseMode)
+          ? `Chapter ${initialChapter} is marked as read. Click to unmark.`
+          : `Verse ${activeVNum} is marked as read. Click to unmark.`;
       } else {
         meditateMarkReadBtn.classList.remove('is-read-active');
         meditateMarkReadLbl.textContent = '📖 Mark Read';
-        meditateMarkReadBtn.title = `Mark verse ${activeVNum} as read`;
+        meditateMarkReadBtn.title = (activeMode === 'read' && !singleVerseMode)
+          ? `Mark all of ${book.name} ${initialChapter} as read`
+          : `Mark verse ${activeVNum} as read`;
       }
     }
   }
@@ -2134,12 +2158,18 @@ export function renderTypingScreen(container, params = {}) {
 
   if (meditateMarkReadBtn) {
     meditateMarkReadBtn.addEventListener('click', () => {
+      if (activeMode === 'read' && !singleVerseMode) {
+        toggleChapterRead(book.id, initialChapter, activeTranslation);
+        trackEvent('toggle_chapter_read', { bookId: book.id, chapter: initialChapter, mode: 'read' });
+        updateReadButtons();
+        return;
+      }
       const curVIdx = charToVerseIdxMap[cursorIdx] ?? 0;
       const vNum = (singleVerseMode && targetSingleVerseNum)
         ? targetSingleVerseNum
         : ((curVIdx >= 0 && verseRanges[curVIdx]) ? verseRanges[curVIdx].verse : (targetSingleVerseNum || 1));
       toggleVerseRead(book.id, initialChapter, vNum, activeTranslation);
-      trackEvent('toggle_verse_read_draw', { bookId: book.id, chapter: initialChapter, verse: vNum });
+      trackEvent(activeMode === 'read' ? 'toggle_verse_read' : 'toggle_verse_read_draw', { bookId: book.id, chapter: initialChapter, verse: vNum });
       updateReadButtons();
       if (autoAdvance) {
         setTimeout(() => {
@@ -2655,10 +2685,34 @@ export function renderTypingScreen(container, params = {}) {
       telemetrySubStatusEl.innerHTML = options.statusMessage;
     }
 
-    if (activeMode !== 'speak') {
+    if (activeMode !== 'speak' && activeMode !== 'read') {
       focusTypingInput();
     }
+    if (options.scrollBehavior === 'auto') {
+      scrollActiveVerseIntoView('auto');
+    }
     return true;
+  }
+
+  function scrollActiveVerseIntoView(behavior = 'smooth') {
+    if (!passageScroll || !passageContent) return;
+    const currentVerseNum = charToVerseMap[Math.min(cursorIdx, Math.max(0, charToVerseMap.length - 1))] || requestedStartVerse || 1;
+    const activeVerseBlock = passageContent.querySelector(`.verse-block[data-verse="${currentVerseNum}"]`);
+    const targetEl = activeVerseBlock || charEls[Math.min(cursorIdx, Math.max(0, charEls.length - 1))];
+    if (!targetEl) return;
+
+    const containerRect = passageScroll.getBoundingClientRect();
+    if (!containerRect || containerRect.height <= 0) return;
+    const elRect = targetEl.getBoundingClientRect();
+    const relativeTop = elRect.top - containerRect.top;
+    const targetBand = activeMode === 'read' ? containerRect.height * 0.22 : containerRect.height * 0.42;
+
+    if (behavior === 'auto' || relativeTop > containerRect.height * 0.62 || relativeTop < containerRect.height * 0.12) {
+      passageScroll.scrollTo({
+        top: Math.max(0, passageScroll.scrollTop + (relativeTop - targetBand)),
+        behavior
+      });
+    }
   }
 
   function refreshAllCharClasses() {
@@ -2684,6 +2738,8 @@ export function renderTypingScreen(container, params = {}) {
         if (wordStatus === 'error' && activeMode === 'speak') {
           el.classList.remove('is-correct');
           el.classList.add('is-speak-error');
+        } else if (activeMode === 'read') {
+          el.classList.remove('is-correct');
         } else if (isVDone) {
           el.classList.add('is-correct');
         } else if (vr === currentVR && cIdx < cursorIdx) {
@@ -2982,12 +3038,16 @@ export function renderTypingScreen(container, params = {}) {
     passageScroll.scrollTop = 0;
 
     jumpToVerse(initialTargetVerseNum, {
+      scrollBehavior: requestedStartVerse ? 'auto' : 'smooth',
       statusMessage: initialSkipNotice || (singleVerseMode
-        ? `Single-verse mode — ${activeMode === 'speak' ? 'speak' : 'type'} Verse ${targetSingleVerseNum}, or click "Full Chapter" to view all ${allChapterVerses.length} verses.`
+        ? `Single-verse mode — ${activeMode === 'speak' ? 'speak' : (activeMode === 'read' ? 'read' : 'type')} Verse ${targetSingleVerseNum}, or click "Full Chapter" to view all ${allChapterVerses.length} verses.`
         : `Click any verse in the chapter to start from that verse. Completed verses are remembered automatically.`)
     });
 
     applyMeditateModeState();
+    if (requestedStartVerse && !singleVerseMode) {
+      requestAnimationFrame(() => scrollActiveVerseIntoView('auto'));
+    }
   }
 
   function updateSpeakMicUI() {
@@ -3018,17 +3078,19 @@ export function renderTypingScreen(container, params = {}) {
     const isMeditate = Boolean(singleVerseMode && activeMode === 'draw');
     const isSpeak = activeMode === 'speak';
     const isListen = activeMode === 'listen';
+    const isReadMode = activeMode === 'read';
 
     if (viewportWrapper) {
       viewportWrapper.classList.toggle('is-meditate-active', isMeditate);
       viewportWrapper.classList.toggle('is-speak-active', isSpeak);
       viewportWrapper.classList.toggle('is-listen-active', isListen);
+      viewportWrapper.classList.toggle('is-read-active', isReadMode);
     }
 
     syncAdvanceStepBtn();
 
     if (meditateMarkReadBtn) {
-      meditateMarkReadBtn.hidden = !isMeditate;
+      meditateMarkReadBtn.hidden = !(isMeditate || isReadMode);
     }
 
     syncLiveStatsLabels();
@@ -3042,18 +3104,24 @@ export function renderTypingScreen(container, params = {}) {
           : '⌨️ Click any verse or press any key to resume typing');
     }
 
-    if (focusBanner && (isMeditate || isSpeak)) {
+    if (focusBanner && (isMeditate || isSpeak || isReadMode)) {
       focusBanner.hidden = true;
     }
 
-    if (errorAlert && (isMeditate || isSpeak)) {
+    if (errorAlert && (isMeditate || isSpeak || isReadMode)) {
       errorAlert.hidden = true;
     }
 
     updateSpeakMicUI();
     updateListenPlayBtnUI();
 
-    if (isListen) {
+    if (isReadMode) {
+      stopSpeechRecognition();
+      if (passageScroll) passageScroll.hidden = false;
+      if (meditateCanvasWrapper) meditateCanvasWrapper.hidden = true;
+      refreshAllCharClasses();
+      updateCursorAndErrorClasses(cursorIdx, 0);
+    } else if (isListen) {
       stopSpeechRecognition();
       if (passageScroll) passageScroll.hidden = false;
       if (meditateCanvasWrapper) meditateCanvasWrapper.hidden = true;
@@ -3782,6 +3850,8 @@ export function renderTypingScreen(container, params = {}) {
       if (activeMode === 'speak' && wordStatus === 'error') {
         el.classList.remove('is-correct');
         el.classList.add('is-speak-error');
+      } else if (activeMode === 'read') {
+        el.classList.remove('is-correct');
       } else if (isVDone) {
         el.classList.add('is-correct');
       } else if (currentVR && i >= currentVR.startCharIdx && i < cursorIdx) {
@@ -3807,7 +3877,7 @@ export function renderTypingScreen(container, params = {}) {
     } else {
       errorAlert.hidden = true;
       viewportWrapper.classList.remove('has-active-error');
-      if (charEls[cursorIdx]) {
+      if (charEls[cursorIdx] && activeMode !== 'read') {
         charEls[cursorIdx].classList.remove('is-correct');
         charEls[cursorIdx].classList.add('is-current');
       }
@@ -5137,7 +5207,7 @@ export function renderTypingScreen(container, params = {}) {
   });
 
   function focusTypingInput() {
-    if ((singleVerseMode && activeMode === 'draw') || activeMode === 'speak' || activeMode === 'listen') return;
+    if ((singleVerseMode && activeMode === 'draw') || activeMode === 'speak' || activeMode === 'listen' || activeMode === 'read') return;
     if (document.body.classList.contains('browse-open') || isAnyModalOpen()) return;
     hiddenInput.focus({ preventScroll: true });
     viewportWrapper.classList.add('is-focused');
@@ -5145,13 +5215,13 @@ export function renderTypingScreen(container, params = {}) {
   }
 
   hiddenInput.addEventListener('focus', () => {
-    if ((singleVerseMode && activeMode === 'draw') || activeMode === 'speak' || activeMode === 'listen') return;
+    if ((singleVerseMode && activeMode === 'draw') || activeMode === 'speak' || activeMode === 'listen' || activeMode === 'read') return;
     viewportWrapper.classList.add('is-focused');
     focusBanner.hidden = true;
   });
 
   hiddenInput.addEventListener('blur', () => {
-    if ((singleVerseMode && activeMode === 'draw') || activeMode === 'speak' || activeMode === 'listen') return;
+    if ((singleVerseMode && activeMode === 'draw') || activeMode === 'speak' || activeMode === 'listen' || activeMode === 'read') return;
     viewportWrapper.classList.remove('is-focused');
     if (!isCompleted && targetChars.length > 0 && !document.body.classList.contains('browse-open') && !isAnyModalOpen()) {
       focusBanner.hidden = false;
@@ -5159,7 +5229,7 @@ export function renderTypingScreen(container, params = {}) {
   });
 
   viewportWrapper.addEventListener('click', () => {
-    if ((singleVerseMode && activeMode === 'draw') || activeMode === 'speak' || activeMode === 'listen') return;
+    if ((singleVerseMode && activeMode === 'draw') || activeMode === 'speak' || activeMode === 'listen' || activeMode === 'read') return;
     focusTypingInput();
   });
 

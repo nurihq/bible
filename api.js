@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js?v=20261121_v20';
+import { CONFIG } from './config.js?v=20261127_v1';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
@@ -8,7 +8,7 @@ import {
   TOTAL_BIBLE_VERSES,
   getChapterVerseCount,
   getBookById
-} from './bible-data.js?v=20261121_v20';
+} from './bible-data.js?v=20261127_v1';
 
 const STORAGE_PREFIX = 'bible_app_';
 const AUTH_TOKEN_KEY = `${STORAGE_PREFIX}auth_token`;
@@ -181,7 +181,7 @@ function createDefaultStore() {
     lastBookId: 1,
     lastChapter: 1,
     lastVerse: null,
-    activeMode: 'type', // 'type' | 'speak' | 'draw' | 'listen'
+    activeMode: null, // null (defaults to 'read' for new users) | 'read' | 'type' | 'speak' | 'draw' | 'listen'
     listenVoice: '',
     listenRate: 1.0,
     listenAutoAdvance: true,
@@ -223,9 +223,9 @@ export function getLocalStore() {
           ...((parsed.meditations && typeof parsed.meditations === 'object') ? parsed.meditations : {}),
           ...((parsed.drawings && typeof parsed.drawings === 'object') ? parsed.drawings : {})
         };
-        const resolvedActiveMode = ['type', 'speak', 'draw', 'listen'].includes(parsed.activeMode)
+        const resolvedActiveMode = ['type', 'speak', 'draw', 'listen', 'read'].includes(parsed.activeMode)
           ? parsed.activeMode
-          : (parsed.meditateMode ? 'draw' : (isMobileDevice() ? 'draw' : 'type'));
+          : (parsed.meditateMode ? 'draw' : 'read');
         const store = {
           ...createDefaultStore(),
           ...parsed,
@@ -322,7 +322,7 @@ export function syncPreferencesToCloud() {
       showProgressTags: store.showProgressTags !== false,
       shuffleVerses: Boolean(store.shuffleVerses),
       shuffleScope: store.shuffleScope || 'bible',
-      activeMode: store.activeMode || (store.meditateMode ? 'draw' : 'type'),
+      activeMode: store.activeMode || (store.meditateMode ? 'draw' : 'read'),
       meditateMode: Boolean(store.meditateMode),
       meditatePalette: Array.isArray(store.meditatePalette) ? store.meditatePalette : DEFAULT_MEDITATE_PALETTE,
       meditateFont: store.meditateFont || DEFAULT_MEDITATE_FONT,
@@ -502,18 +502,23 @@ export function isMobileDevice() {
   return window.innerWidth <= 720 || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 }
 
+export function hasExplicitModePref() {
+  const store = getLocalStore();
+  return ['type', 'speak', 'draw', 'listen', 'read'].includes(store.activeMode) || Boolean(store.meditateMode);
+}
+
 export function getActiveModePref() {
   const store = getLocalStore();
-  if (['type', 'speak', 'draw', 'listen'].includes(store.activeMode)) {
+  if (['type', 'speak', 'draw', 'listen', 'read'].includes(store.activeMode)) {
     return store.activeMode;
   }
   if (store.meditateMode) return 'draw';
-  // On mobile devices, default to read-only mode (draw/coloring verse mode) per user preference
-  return isMobileDevice() ? 'draw' : 'type';
+  // Default to read mode for new users (especially simpler on mobile)
+  return 'read';
 }
 
 export function setActiveModePref(mode) {
-  const cleanMode = ['type', 'speak', 'draw', 'listen'].includes(mode) ? mode : 'type';
+  const cleanMode = ['type', 'speak', 'draw', 'listen', 'read'].includes(mode) ? mode : 'read';
   const store = getLocalStore();
   store.activeMode = cleanMode;
   store.meditateMode = cleanMode === 'draw';
@@ -2944,7 +2949,7 @@ export async function syncLocalToCloud() {
       if (cp.showProgressTags !== undefined) latestStore.showProgressTags = Boolean(cp.showProgressTags);
       if (cp.shuffleVerses !== undefined) latestStore.shuffleVerses = Boolean(cp.shuffleVerses);
       if (cp.shuffleScope) latestStore.shuffleScope = cp.shuffleScope;
-      if (['type', 'speak', 'draw'].includes(cp.activeMode)) {
+      if (['type', 'speak', 'draw', 'listen', 'read'].includes(cp.activeMode)) {
         latestStore.activeMode = cp.activeMode;
         latestStore.meditateMode = cp.activeMode === 'draw';
       } else if (cp.meditateMode !== undefined) {
