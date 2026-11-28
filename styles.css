@@ -7383,6 +7383,10 @@ body.about-active-view .main-content {
     min-width: 0;
   }
 
+  .summary-line-top.is-compact-wrapped .summary-nav-group {
+    align-items: flex-start;
+  }
+
   .summary-line-top.is-compact-wrapped .summary-heading {
     flex-direction: column;
     align-items: flex-start;
