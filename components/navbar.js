@@ -9,16 +9,16 @@ import {
   getAllMeditations,
   getAllFavorites,
   getAllBookmarks
-} from '../api.js?v=20261128_v1';
+} from '../api.js?v=20261128_v2';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
   getBookById,
   getChapterVerseCount,
   searchBibleChapters
-} from '../bible-data.js?v=20261128_v1';
-import { trackEvent } from '../analytics.js?v=20261128_v1';
-import { navigate } from '../router.js?v=20261128_v1';
+} from '../bible-data.js?v=20261128_v2';
+import { trackEvent } from '../analytics.js?v=20261128_v2';
+import { navigate } from '../router.js?v=20261128_v2';
 
 function escapeHtml(str) {
   return String(str)
@@ -253,9 +253,29 @@ export class Navbar {
         </button>`);
     }
 
+    const activeTr = getPreferredTranslation();
     root.innerHTML = `
       <div class="browse-drawer-backdrop" id="browse-drawer-backdrop"></div>
-      <div class="browse-drawer" role="dialog" aria-label="Browse books, chapters and verses">
+      <div class="browse-drawer" role="dialog" aria-label="Search, books, chapters and verses">
+        <div class="mobile-drawer-search-row">
+          <div class="mobile-drawer-search-wrapper" id="mobile-drawer-search-wrapper">
+            <span class="nav-search-icon">🔍</span>
+            <input
+              type="text"
+              class="nav-search-input mobile-drawer-search-input"
+              id="mobile-drawer-search-input"
+              placeholder="Search e.g. Psalm 23, Rom 8"
+              autocomplete="off"
+              aria-label="Search for a chapter or verse"
+            />
+            <div class="chapter-search-dropdown mobile-drawer-search-dropdown" id="mobile-drawer-search-dropdown" hidden></div>
+          </div>
+          <select class="nav-translation-select mobile-drawer-tr-select" id="mobile-drawer-translation-select" title="Bible translation (default ESV)" aria-label="Bible translation">
+            ${BIBLE_TRANSLATIONS.map(t => `
+              <option value="${t.code}" ${t.code === activeTr ? 'selected' : ''}>${t.shortName}</option>
+            `).join('')}
+          </select>
+        </div>
         <div class="book-browser-header">
           <div class="book-browser-tabs">
             <button class="book-tab-btn ${this.drawerTestament === 'ALL' ? 'active' : ''}" data-testament="ALL">All 66</button>
@@ -286,6 +306,75 @@ export class Navbar {
 
     root.querySelector('#browse-drawer-backdrop').addEventListener('click', () => this.closeDrawer());
     root.querySelector('#close-browse-drawer-btn').addEventListener('click', () => this.closeDrawer());
+
+    const mobileSearchInput = root.querySelector('#mobile-drawer-search-input');
+    const mobileSearchDropdown = root.querySelector('#mobile-drawer-search-dropdown');
+    if (mobileSearchInput && mobileSearchDropdown) {
+      const renderMobileDropdown = (q) => {
+        const results = searchBibleChapters(q, 10);
+        if (results.length === 0) {
+          mobileSearchDropdown.innerHTML = `<div class="chapter-search-empty">No matching passages found</div>`;
+          mobileSearchDropdown.hidden = false;
+          return;
+        }
+        mobileSearchDropdown.innerHTML = results.map(r => {
+          const sum = getChapterProgressSummary(r.bookId, r.chapter, 'ALL');
+          const badge = sum.isFullyCompleted ? '✓' : (sum.isPartial ? `${sum.completedVersesCount}/${sum.totalVerses}` : `${r.totalChapters} ch`);
+          return `
+            <button type="button" class="chapter-search-item" data-book-id="${r.bookId}" data-chapter="${r.chapter}" data-verse="${r.verse || ''}">
+              <span class="chapter-search-title">${r.label}</span>
+              <span class="chapter-search-meta ${sum.isFullyCompleted ? 'is-done' : ''}">${badge}</span>
+            </button>
+          `;
+        }).join('');
+        mobileSearchDropdown.querySelectorAll('.chapter-search-item').forEach((item, idx) => {
+          item.addEventListener('click', () => {
+            mobileSearchDropdown.hidden = true;
+            this.closeDrawer();
+            this.navigateToSearchResult(results[idx]);
+          });
+        });
+        mobileSearchDropdown.hidden = false;
+      };
+
+      mobileSearchInput.addEventListener('input', () => {
+        const q = mobileSearchInput.value.trim();
+        if (!q) {
+          mobileSearchDropdown.hidden = true;
+          return;
+        }
+        renderMobileDropdown(q);
+      });
+      mobileSearchInput.addEventListener('focus', () => {
+        const q = mobileSearchInput.value.trim();
+        if (q) renderMobileDropdown(q);
+      });
+      mobileSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const results = searchBibleChapters(mobileSearchInput.value, 1);
+          if (results.length > 0) {
+            e.preventDefault();
+            mobileSearchDropdown.hidden = true;
+            this.closeDrawer();
+            this.navigateToSearchResult(results[0]);
+          }
+        } else if (e.key === 'Escape') {
+          mobileSearchDropdown.hidden = true;
+          mobileSearchInput.blur();
+        }
+      });
+    }
+
+    const mobileTrSelect = root.querySelector('#mobile-drawer-translation-select');
+    if (mobileTrSelect) {
+      mobileTrSelect.addEventListener('change', () => {
+        setPreferredTranslation(mobileTrSelect.value);
+        const desktopSelect = document.getElementById('nav-translation-select');
+        if (desktopSelect) desktopSelect.value = mobileTrSelect.value;
+        trackEvent('change_bible_translation', { translation: mobileTrSelect.value, source: 'mobile_modal' });
+        mobileTrSelect.blur();
+      });
+    }
 
     root.querySelectorAll('.book-tab-btn').forEach(tab => {
       tab.addEventListener('click', () => {
@@ -499,17 +588,19 @@ export class Navbar {
                 <option value="${t.code}" ${t.code === activeTr ? 'selected' : ''}>${t.shortName}</option>
               `).join('')}
             </select>
+
+            <button type="button" class="icon-btn nav-mobile-search-btn" id="nav-mobile-search-btn" title="Search, Books &amp; Version" aria-label="Search, Books &amp; Version">🔍</button>
           </div>
         ` : ''}
 
         <div class="nav-right">
           ${!isHomeScreen && !isSignInScreen && !isAboutOrCharities ? `
-            <a href="/${activeMode}" class="nav-about-btn ${isPromisesActive ? 'active' : ''}" id="nav-promises-btn" title="Scripture Promises">
+            <a href="/${activeMode}" class="nav-about-btn nav-desktop-only-link ${isPromisesActive ? 'active' : ''}" id="nav-promises-btn" title="Scripture Promises">
               <span>⌨️</span>
               <span class="nav-about-text">Promises</span>
             </a>
 
-            <a href="/progress" class="nav-about-btn ${isProgressActive ? 'active' : ''}" title="Progress &amp; Bible Reach">
+            <a href="/progress" class="nav-about-btn nav-desktop-only-link ${isProgressActive ? 'active' : ''}" title="Progress &amp; Bible Reach">
               <span>📊</span>
               <span class="nav-about-text">Progress</span>
             </a>
@@ -561,6 +652,16 @@ export class Navbar {
               <div class="nav-profile-dropdown-divider"></div>
 
               <div class="nav-profile-dropdown-menu">
+                <a href="/${activeMode}" class="nav-profile-dropdown-item nav-mobile-only-item ${isPromisesActive ? 'active' : ''}" id="nav-menu-promises-btn">
+                  <span class="nav-item-icon">⌨️</span>
+                  <span class="nav-item-title">Promises</span>
+                </a>
+
+                <a href="/progress" class="nav-profile-dropdown-item nav-mobile-only-item ${isProgressActive ? 'active' : ''}" id="nav-menu-progress-btn">
+                  <span class="nav-item-icon">📊</span>
+                  <span class="nav-item-title">Progress</span>
+                </a>
+
                 <a href="/favorites" class="nav-profile-dropdown-item ${isFavoritesActive ? 'active' : ''}" id="nav-menu-favorites-btn">
                   <span class="nav-item-icon">❤️</span>
                   <span class="nav-item-title">Favorites</span>
@@ -663,6 +764,14 @@ export class Navbar {
     const browseBtn = container.querySelector('#nav-browse-btn');
     if (browseBtn) {
       browseBtn.addEventListener('click', () => this.toggleDrawer());
+    }
+
+    // Mobile condensed search/browse/version button
+    const mobileSearchBtn = container.querySelector('#nav-mobile-search-btn');
+    if (mobileSearchBtn) {
+      mobileSearchBtn.addEventListener('click', () => {
+        this.toggleDrawer();
+      });
     }
 
     // Translation selector

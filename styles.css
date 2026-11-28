@@ -7272,5 +7272,112 @@ body.about-active-view .main-content {
   color: var(--text-primary);
 }
 
+/* ── Mobile-Only Condensed Top Bar & Reader Summary Bar ── */
+.nav-mobile-search-btn,
+.nav-mobile-only-item,
+.mobile-drawer-search-row {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .nav-center-tools .nav-search-wrapper,
+  .nav-center-tools .nav-browse-btn,
+  .nav-center-tools .nav-translation-select {
+    display: none !important;
+  }
+
+  .nav-mobile-search-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-desktop-only-link {
+    display: none !important;
+  }
+
+  .nav-mobile-only-item {
+    display: flex;
+  }
+
+  .mobile-drawer-search-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem 0.65rem;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-surface);
+  }
+
+  .mobile-drawer-search-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .mobile-drawer-search-wrapper .nav-search-icon {
+    position: absolute;
+    left: 0.65rem;
+    pointer-events: none;
+  }
+
+  .mobile-drawer-search-input {
+    width: 100%;
+    padding: 0.45rem 0.65rem 0.45rem 2rem;
+    font-size: 0.88rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+
+  .mobile-drawer-search-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 50;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .mobile-drawer-tr-select {
+    flex-shrink: 0;
+    height: 34px;
+  }
+
+  .typing-summary-bar[data-active-mode="read"] .meditate-mark-read-btn {
+    display: none !important;
+  }
+
+  .summary-btn-text {
+    display: none;
+  }
+
+  .summary-line-top {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  .summary-nav-group {
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .summary-actions-group {
+    gap: 0.25rem;
+    flex-shrink: 0;
+  }
+
+  .summary-title {
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 
 

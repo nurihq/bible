@@ -12,7 +12,7 @@ import {
   getRandomVerseRef,
   getNextPreloadedRandomVerse,
   replenishRandomVersePreloads
-} from '../bible-data.js?v=20261128_v1';
+} from '../bible-data.js?v=20261128_v2';
 import {
   getLocalStore,
   getPreferredTranslation,
@@ -97,13 +97,13 @@ import {
   DEFAULT_MEDITATE_FONT_CASE,
   DEFAULT_MEDITATE_FONT_COLOR,
   DEFAULT_MEDITATE_BOX_WIDTH
-} from '../api.js?v=20261128_v1';
+} from '../api.js?v=20261128_v2';
 import {
   renderMeditateArtworkSvg,
   TOTAL_MEDITATE_ART_TEMPLATES
-} from '../meditate-art.js?v=20261128_v1';
-import { trackEvent } from '../analytics.js?v=20261128_v1';
-import { navigate } from '../router.js?v=20261128_v1';
+} from '../meditate-art.js?v=20261128_v2';
+import { trackEvent } from '../analytics.js?v=20261128_v2';
+import { navigate } from '../router.js?v=20261128_v2';
 
 function escapeHtml(str) {
   return String(str)
@@ -772,7 +772,7 @@ export function renderTypingScreen(container, params = {}) {
   }
 
   function getModeBtnLabelHtml() {
-    return '⚙️ Mode';
+    return '⚙️ <span class="summary-btn-text">Mode</span>';
   }
 
   const initialVerseNum = singleVerseMode ? (targetSingleVerseNum || 1) : (requestedStartVerse || 1);
@@ -794,7 +794,7 @@ export function renderTypingScreen(container, params = {}) {
   container.innerHTML = `
     <div class="typing-screen-container">
       <!-- Two-Line Summary Bar: Line 1 Navigation & Actions, Line 2 Live Telemetry & Tags -->
-      <div class="typing-summary-bar">
+      <div class="typing-summary-bar" id="typing-summary-bar" data-active-mode="${activeMode}">
         <!-- Line 1: Chapter Nav, Title, Mode & Action Controls -->
         <div class="summary-line summary-line-top">
           <div class="summary-nav-group">
@@ -870,10 +870,10 @@ export function renderTypingScreen(container, params = {}) {
               📖 Full Chapter
             </button>
             <button type="button" class="btn btn-secondary btn-sm summary-action-btn typing-actions-btn" id="typing-actions-btn" title="General Options &amp; Actions">
-              ⚡ Actions
+              ⚡ <span class="summary-btn-text">Actions</span>
             </button>
             <button type="button" class="btn btn-secondary btn-sm summary-action-btn typing-mode-btn" id="typing-mode-btn" title="Select Mode (Type, Draw, Speak) &amp; Mode Settings">
-              <span id="typing-mode-btn-label">⚙️ Mode</span>
+              <span id="typing-mode-btn-label">${getModeBtnLabelHtml()}</span>
             </button>
           </div>
         </div>
@@ -1640,11 +1640,19 @@ export function renderTypingScreen(container, params = {}) {
       if (radio) radio.checked = isSel;
     });
     if (modeBtnLabel) {
-      modeBtnLabel.textContent = getModeBtnLabelHtml();
+      modeBtnLabel.innerHTML = getModeBtnLabelHtml();
+    }
+    const summaryBarEl = container.querySelector('#typing-summary-bar');
+    if (summaryBarEl) {
+      summaryBarEl.setAttribute('data-active-mode', activeMode);
     }
     const navPromisesBtn = document.getElementById('nav-promises-btn');
     if (navPromisesBtn) {
       navPromisesBtn.setAttribute('href', `/${activeMode}`);
+    }
+    const navMenuPromisesBtn = document.getElementById('nav-menu-promises-btn');
+    if (navMenuPromisesBtn) {
+      navMenuPromisesBtn.setAttribute('href', `/${activeMode}`);
     }
   }
 
