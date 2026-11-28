@@ -1,7 +1,7 @@
-import { CONFIG } from '../config.js?v=20261127_v3';
-import { Auth, Api } from '../api.js?v=20261127_v3';
-import { trackEvent } from '../analytics.js?v=20261127_v3';
-import { navigate } from '../router.js?v=20261127_v3';
+import { CONFIG } from '../config.js?v=20261128_v1';
+import { Auth, Api, exchangeForLongSessionToken } from '../api.js?v=20261128_v1';
+import { trackEvent } from '../analytics.js?v=20261128_v1';
+import { navigate } from '../router.js?v=20261128_v1';
 
 let firebaseAuthInstance = null;
 let googleProviderInstance = null;
@@ -114,9 +114,16 @@ export function renderSignInScreen(container) {
         const result = await signInWithPopup(auth, provider);
         const credential = GoogleAuthProvider.credentialFromResult(result);
 
-        // Prefer Firebase ID token so silent refresh via auth.currentUser.getIdToken(true) stays seamless
+        // Exchange Firebase/Google ID token for a 30-day session token
         const idToken = (await result.user.getIdToken()) || credential?.idToken;
-        Auth.setToken(idToken);
+        const exchanged = await exchangeForLongSessionToken(idToken);
+        if (exchanged?.sessionToken) {
+          Auth.setToken(exchanged.sessionToken);
+          Auth.setSessionExpiry(exchanged.expiresAt);
+        } else {
+          Auth.setToken(idToken);
+          Auth.setSessionExpiry();
+        }
 
         let sub = result.user.providerData?.[0]?.uid || result.user.uid;
         try {
@@ -134,7 +141,6 @@ export function renderSignInScreen(container) {
         };
 
         Auth.setUser(userObj);
-        Auth.setSessionExpiry();
         window.dispatchEvent(new CustomEvent('bible:auth-changed', { detail: { authenticated: true } }));
         trackEvent('sign_in', { method: 'google', sub });
 

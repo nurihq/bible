@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js?v=20261127_v3';
+import { CONFIG } from './config.js?v=20261128_v1';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
@@ -8,7 +8,7 @@ import {
   TOTAL_BIBLE_VERSES,
   getChapterVerseCount,
   getBookById
-} from './bible-data.js?v=20261127_v3';
+} from './bible-data.js?v=20261128_v1';
 
 const STORAGE_PREFIX = 'bible_app_';
 const AUTH_TOKEN_KEY = `${STORAGE_PREFIX}auth_token`;
@@ -16,6 +16,20 @@ const USER_KEY = `${STORAGE_PREFIX}user`;
 const AUTH_SESSION_EXP_KEY = `${STORAGE_PREFIX}auth_session_exp`;
 const LOCAL_DATA_KEY = `${STORAGE_PREFIX}local_data_v1`;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_ISSUER = 'promisestocreation.org';
+
+function parseJwtPayload(token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    return JSON.parse(atob(padded));
+  } catch (e) {
+    return null;
+  }
+}
 
 // ── Authentication & Session Management (30-day login session) ───
 export const Auth = {
@@ -46,15 +60,13 @@ export const Auth = {
     const exp = timestamp || (Date.now() + THIRTY_DAYS_MS);
     localStorage.setItem(AUTH_SESSION_EXP_KEY, String(exp));
   },
+  isLongSessionToken() {
+    const payload = parseJwtPayload(this.getToken());
+    return payload?.iss === SESSION_ISSUER && typeof payload.exp === 'number' && payload.exp * 1000 > Date.now();
+  },
   isTokenValid() {
-    const token = this.getToken();
-    if (!token) return false;
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return typeof payload.exp === 'number' && payload.exp * 1000 > Date.now();
-    } catch (e) {
-      return false;
-    }
+    const payload = parseJwtPayload(this.getToken());
+    return Boolean(payload && typeof payload.exp === 'number' && payload.exp * 1000 > Date.now());
   },
   isAuthenticated() {
     const user = this.getUser();
@@ -88,6 +100,26 @@ export const Auth = {
   }
 };
 
+export async function exchangeForLongSessionToken(idToken) {
+  if (!idToken || !CONFIG.API_ENDPOINTS?.profile) return null;
+  try {
+    const res = await fetch(CONFIG.API_ENDPOINTS.profile, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`
+      },
+      body: JSON.stringify({ action: 'exchange-session' })
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data?.sessionToken) {
+      return { sessionToken: data.sessionToken, expiresAt: data.expiresAt || null };
+    }
+  } catch (e) {}
+  return null;
+}
+
 let refreshTokenPromise = null;
 export async function attemptSilentGoogleRefresh() {
   if (refreshTokenPromise) return refreshTokenPromise;
@@ -109,8 +141,14 @@ export async function attemptSilentGoogleRefresh() {
         if (auth.currentUser) {
           const freshToken = await auth.currentUser.getIdToken(true);
           if (freshToken) {
-            Auth.setToken(freshToken);
-            Auth.setSessionExpiry();
+            const exchanged = await exchangeForLongSessionToken(freshToken);
+            if (exchanged?.sessionToken) {
+              Auth.setToken(exchanged.sessionToken);
+              Auth.setSessionExpiry(exchanged.expiresAt);
+            } else {
+              Auth.setToken(freshToken);
+              Auth.setSessionExpiry();
+            }
             return true;
           }
         }
@@ -142,10 +180,19 @@ export async function initFirebaseAuthObserver() {
     onAuthStateChanged(auth, async (user) => {
       if (user) {
         try {
+          // Never overwrite an active 30-day session token with a 1-hour Firebase token
+          if (Auth.isLongSessionToken()) return;
+
           const freshToken = await user.getIdToken();
           if (freshToken) {
-            Auth.setToken(freshToken);
-            Auth.setSessionExpiry();
+            const exchanged = await exchangeForLongSessionToken(freshToken);
+            if (exchanged?.sessionToken) {
+              Auth.setToken(exchanged.sessionToken);
+              Auth.setSessionExpiry(exchanged.expiresAt);
+            } else {
+              Auth.setToken(freshToken);
+              Auth.setSessionExpiry();
+            }
             const sub = user.providerData?.[0]?.uid || user.uid;
             Auth.setUser({
               sub,
