@@ -2667,7 +2667,12 @@ sup.verse-num.is-both {
     display: none;
   }
 
+  .browse-drawer-backdrop {
+    z-index: 190;
+  }
+
   .browse-drawer {
+    z-index: 200;
     display: block;
     top: 0.5rem;
     left: 0.5rem;
