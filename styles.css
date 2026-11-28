@@ -2668,14 +2668,17 @@ sup.verse-num.is-both {
   }
 
   .browse-drawer {
+    display: block;
     top: 0.5rem;
     left: 0.5rem;
     right: 0.5rem;
     bottom: 0.5rem;
     transform: none;
     width: auto;
+    height: auto;
     max-height: calc(100dvh - 1rem);
     padding: 0.85rem;
+    overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
