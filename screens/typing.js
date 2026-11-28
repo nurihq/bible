@@ -12,7 +12,7 @@ import {
   getRandomVerseRef,
   getNextPreloadedRandomVerse,
   replenishRandomVersePreloads
-} from '../bible-data.js?v=20261128_v8';
+} from '../bible-data.js?v=20261128_v9';
 import {
   getLocalStore,
   getPreferredTranslation,
@@ -97,13 +97,13 @@ import {
   DEFAULT_MEDITATE_FONT_CASE,
   DEFAULT_MEDITATE_FONT_COLOR,
   DEFAULT_MEDITATE_BOX_WIDTH
-} from '../api.js?v=20261128_v8';
+} from '../api.js?v=20261128_v9';
 import {
   renderMeditateArtworkSvg,
   TOTAL_MEDITATE_ART_TEMPLATES
-} from '../meditate-art.js?v=20261128_v8';
-import { trackEvent } from '../analytics.js?v=20261128_v8';
-import { navigate } from '../router.js?v=20261128_v8';
+} from '../meditate-art.js?v=20261128_v9';
+import { trackEvent } from '../analytics.js?v=20261128_v9';
+import { navigate } from '../router.js?v=20261128_v9';
 
 function escapeHtml(str) {
   return String(str)
@@ -847,7 +847,9 @@ export function renderTypingScreen(container, params = {}) {
               data-tooltip="${initialFavTooltip}"
               aria-label="${isInitialFav ? `Verse ${initialVerseNum} is in Favorites. Click to remove.` : `Save verse ${initialVerseNum} to Favorites`}"
             >
-              <span id="single-verse-fav-icon">${isInitialFav ? '❤️' : '🤍'}</span>
+              <svg class="fav-heart-icon" id="single-verse-fav-icon" width="16" height="16" viewBox="0 0 24 24" fill="${isInitialFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
             </button>
             <button
               type="button"
@@ -2243,7 +2245,7 @@ export function renderTypingScreen(container, params = {}) {
     const vNum = getCurrentCursorVerseNum();
     const isFav = isVerseFavorited(book.id, initialChapter, vNum);
     singleFavBtn.classList.toggle('is-favorited', isFav);
-    singleFavIcon.textContent = isFav ? '❤️' : '🤍';
+    singleFavIcon.setAttribute('fill', isFav ? 'currentColor' : 'none');
     const tooltipText = singleVerseMode
       ? (isFav ? 'Favourite (Saved)' : 'Favourite')
       : (isFav ? `Favourite (v. ${vNum} Saved)` : `Favourite (v. ${vNum})`);
