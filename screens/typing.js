@@ -12,7 +12,7 @@ import {
   getRandomVerseRef,
   getNextPreloadedRandomVerse,
   replenishRandomVersePreloads
-} from '../bible-data.js?v=20261128_v5';
+} from '../bible-data.js?v=20261128_v6';
 import {
   getLocalStore,
   getPreferredTranslation,
@@ -97,13 +97,13 @@ import {
   DEFAULT_MEDITATE_FONT_CASE,
   DEFAULT_MEDITATE_FONT_COLOR,
   DEFAULT_MEDITATE_BOX_WIDTH
-} from '../api.js?v=20261128_v5';
+} from '../api.js?v=20261128_v6';
 import {
   renderMeditateArtworkSvg,
   TOTAL_MEDITATE_ART_TEMPLATES
-} from '../meditate-art.js?v=20261128_v5';
-import { trackEvent } from '../analytics.js?v=20261128_v5';
-import { navigate } from '../router.js?v=20261128_v5';
+} from '../meditate-art.js?v=20261128_v6';
+import { trackEvent } from '../analytics.js?v=20261128_v6';
+import { navigate } from '../router.js?v=20261128_v6';
 
 function escapeHtml(str) {
   return String(str)
@@ -1590,7 +1590,33 @@ export function renderTypingScreen(container, params = {}) {
     document.title = `${book.name} ${initialChapter}${singleVerseMode ? `:${targetSingleVerseNum || 1}` : ''} — ${modeTitle} | Promises to Creation`;
 
     setLastSelectedChapter(book.id, initialChapter, singleVerseMode ? (targetSingleVerseNum || 1) : (requestedStartVerse || null));
+    updateMobileActionsLayout();
   }
+
+  function updateMobileActionsLayout() {
+    const lineTop = container.querySelector('.summary-line-top');
+    const navGroup = container.querySelector('.summary-nav-group');
+    const actionsGroup = container.querySelector('.summary-actions-group');
+    if (!lineTop || !navGroup || !actionsGroup) return;
+
+    actionsGroup.classList.remove('is-two-by-two');
+    if (window.innerWidth > 720) return;
+
+    // Measure single-row fit: if nav + 4-icon row exceeds bar width, switch to exact 2x2 grid (never 3, 1)
+    const needed = navGroup.scrollWidth + actionsGroup.offsetWidth + 8;
+    if (needed > lineTop.clientWidth) {
+      actionsGroup.classList.add('is-two-by-two');
+    }
+  }
+  requestAnimationFrame(updateMobileActionsLayout);
+  const onResizeActionsLayout = () => {
+    if (!container.isConnected) {
+      window.removeEventListener('resize', onResizeActionsLayout);
+      return;
+    }
+    updateMobileActionsLayout();
+  };
+  window.addEventListener('resize', onResizeActionsLayout);
 
   function selectScopeMode(isSingle) {
     const nextIsSingle = Boolean(isSingle);
