@@ -12,7 +12,7 @@ import {
   getRandomVerseRef,
   getNextPreloadedRandomVerse,
   replenishRandomVersePreloads
-} from '../bible-data.js?v=20261128_v14';
+} from '../bible-data.js?v=20261128_v15';
 import {
   getLocalStore,
   getPreferredTranslation,
@@ -97,13 +97,13 @@ import {
   DEFAULT_MEDITATE_FONT_CASE,
   DEFAULT_MEDITATE_FONT_COLOR,
   DEFAULT_MEDITATE_BOX_WIDTH
-} from '../api.js?v=20261128_v14';
+} from '../api.js?v=20261128_v15';
 import {
   renderMeditateArtworkSvg,
   TOTAL_MEDITATE_ART_TEMPLATES
-} from '../meditate-art.js?v=20261128_v14';
-import { trackEvent } from '../analytics.js?v=20261128_v14';
-import { navigate } from '../router.js?v=20261128_v14';
+} from '../meditate-art.js?v=20261128_v15';
+import { trackEvent } from '../analytics.js?v=20261128_v15';
+import { navigate } from '../router.js?v=20261128_v15';
 
 function escapeHtml(str) {
   return String(str)
@@ -1605,9 +1605,17 @@ export function renderTypingScreen(container, params = {}) {
     lineTop.classList.remove('is-compact-wrapped');
     if (window.innerWidth > 720) return;
 
-    // Measure single-row fit: if nav + 4-icon row exceeds bar width, switch to exact 2x2 grid (never 3, 1)
-    // and stack the translation tag neatly under the chapter title
-    const needed = navGroup.scrollWidth + actionsGroup.offsetWidth + 8;
+    // Measure actual unwrapped content width of navGroup (not stretched flex width)
+    let navContentWidth = 0;
+    let visibleCount = 0;
+    for (const child of navGroup.children) {
+      if (child.hidden || getComputedStyle(child).display === 'none') continue;
+      navContentWidth += child.classList.contains('summary-heading') ? child.scrollWidth : child.offsetWidth;
+      visibleCount++;
+    }
+    if (visibleCount > 1) navContentWidth += (visibleCount - 1) * 4;
+
+    const needed = navContentWidth + actionsGroup.offsetWidth + 8;
     if (needed > lineTop.clientWidth) {
       actionsGroup.classList.add('is-two-by-two');
       lineTop.classList.add('is-compact-wrapped');
