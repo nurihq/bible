@@ -12,7 +12,7 @@ import {
   getRandomVerseRef,
   getNextPreloadedRandomVerse,
   replenishRandomVersePreloads
-} from '../bible-data.js?v=20261128_v7';
+} from '../bible-data.js?v=20261128_v8';
 import {
   getLocalStore,
   getPreferredTranslation,
@@ -97,13 +97,13 @@ import {
   DEFAULT_MEDITATE_FONT_CASE,
   DEFAULT_MEDITATE_FONT_COLOR,
   DEFAULT_MEDITATE_BOX_WIDTH
-} from '../api.js?v=20261128_v7';
+} from '../api.js?v=20261128_v8';
 import {
   renderMeditateArtworkSvg,
   TOTAL_MEDITATE_ART_TEMPLATES
-} from '../meditate-art.js?v=20261128_v7';
-import { trackEvent } from '../analytics.js?v=20261128_v7';
-import { navigate } from '../router.js?v=20261128_v7';
+} from '../meditate-art.js?v=20261128_v8';
+import { trackEvent } from '../analytics.js?v=20261128_v8';
+import { navigate } from '../router.js?v=20261128_v8';
 
 function escapeHtml(str) {
   return String(str)
@@ -1600,12 +1600,15 @@ export function renderTypingScreen(container, params = {}) {
     if (!lineTop || !navGroup || !actionsGroup) return;
 
     actionsGroup.classList.remove('is-two-by-two');
+    lineTop.classList.remove('is-compact-wrapped');
     if (window.innerWidth > 720) return;
 
     // Measure single-row fit: if nav + 4-icon row exceeds bar width, switch to exact 2x2 grid (never 3, 1)
+    // and stack the translation tag neatly under the chapter title
     const needed = navGroup.scrollWidth + actionsGroup.offsetWidth + 8;
     if (needed > lineTop.clientWidth) {
       actionsGroup.classList.add('is-two-by-two');
+      lineTop.classList.add('is-compact-wrapped');
     }
   }
   requestAnimationFrame(updateMobileActionsLayout);
