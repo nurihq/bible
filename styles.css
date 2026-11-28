@@ -7434,6 +7434,26 @@ body.about-active-view .main-content {
     display: none !important;
   }
 
+  .meditate-font-popover[hidden] {
+    display: none !important;
+  }
+
+  .meditate-font-popover {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+    z-index: 9999;
+  }
+
+  .meditate-font-select {
+    font-size: 16px;
+    padding: 0.45rem 0.6rem;
+  }
+
   .summary-btn-text {
     display: none;
   }
