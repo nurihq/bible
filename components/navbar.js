@@ -9,16 +9,16 @@ import {
   getAllMeditations,
   getAllFavorites,
   getAllBookmarks
-} from '../api.js?v=20261128_v6';
+} from '../api.js?v=20261128_v7';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
   getBookById,
   getChapterVerseCount,
   searchBibleChapters
-} from '../bible-data.js?v=20261128_v6';
-import { trackEvent } from '../analytics.js?v=20261128_v6';
-import { navigate } from '../router.js?v=20261128_v6';
+} from '../bible-data.js?v=20261128_v7';
+import { trackEvent } from '../analytics.js?v=20261128_v7';
+import { navigate } from '../router.js?v=20261128_v7';
 
 function escapeHtml(str) {
   return String(str)
@@ -312,6 +312,7 @@ export class Navbar {
     if (mobileSearchInput && mobileSearchDropdown) {
       const renderMobileDropdown = (q) => {
         this.renderSearchResultsInto(mobileSearchDropdown, q, (r) => {
+          mobileSearchInput.blur();
           mobileSearchDropdown.hidden = true;
           this.closeDrawer();
           this.navigateToSearchResult(r);
