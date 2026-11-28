@@ -1,5 +1,5 @@
-import { Navbar } from './components/navbar.js?v=20261128_v15';
-import { initPullToRefresh } from './components/pull-to-refresh.js?v=20261128_v15';
+import { Navbar } from './components/navbar.js?v=20261128_v16';
+import { initPullToRefresh } from './components/pull-to-refresh.js?v=20261128_v16';
 import {
   Auth,
   syncLocalToCloud,
@@ -10,23 +10,56 @@ import {
   setActiveModePref,
   getLocalStore,
   initFirebaseAuthObserver
-} from './api.js?v=20261128_v15';
-import { initGA, trackPageView } from './analytics.js?v=20261128_v15';
-import { getBookById, replenishRandomVersePreloads, getNextPreloadedRandomVerse } from './bible-data.js?v=20261128_v15';
-import { navigate, parseActiveRoute } from './router.js?v=20261128_v15';
-export { navigate, parseActiveRoute } from './router.js?v=20261128_v15';
+} from './api.js?v=20261128_v16';
+import { initGA, trackPageView } from './analytics.js?v=20261128_v16';
+import { getBookById, replenishRandomVersePreloads, getNextPreloadedRandomVerse } from './bible-data.js?v=20261128_v16';
+import { navigate, parseActiveRoute } from './router.js?v=20261128_v16';
+export { navigate, parseActiveRoute } from './router.js?v=20261128_v16';
 
-import { renderSignInScreen } from './screens/signin.js?v=20261128_v15';
-import { renderLandingScreen } from './screens/home.js?v=20261128_v15';
-import { renderTypingScreen } from './screens/typing.js?v=20261128_v15';
-import { renderProgressScreen } from './screens/progress.js?v=20261128_v15';
-import { renderDrawingsScreen } from './screens/drawings.js?v=20261128_v15';
-import { renderFavoritesScreen } from './screens/favorites.js?v=20261128_v15';
-import { renderBookmarksScreen } from './screens/bookmarks.js?v=20261128_v15';
-import { renderAboutScreen, renderCharitiesScreen } from './screens/about.js?v=20261128_v15';
+import { renderSignInScreen } from './screens/signin.js?v=20261128_v16';
+import { renderLandingScreen } from './screens/home.js?v=20261128_v16';
+import { renderTypingScreen } from './screens/typing.js?v=20261128_v16';
+import { renderProgressScreen } from './screens/progress.js?v=20261128_v16';
+import { renderDrawingsScreen } from './screens/drawings.js?v=20261128_v16';
+import { renderFavoritesScreen } from './screens/favorites.js?v=20261128_v16';
+import { renderBookmarksScreen } from './screens/bookmarks.js?v=20261128_v16';
+import { renderAboutScreen, renderCharitiesScreen } from './screens/about.js?v=20261128_v16';
+
+const APP_VERSION = '20261128_v16';
+let checkingAppUpdate = false;
+
+async function checkForAppUpdate() {
+  if (checkingAppUpdate) return;
+  checkingAppUpdate = true;
+  try {
+    const baseHref = document.querySelector('base')?.getAttribute('href') || '/';
+    const res = await fetch(`${baseHref}version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const latest = data?.version;
+    if (latest && latest !== APP_VERSION) {
+      let alreadyReloaded = false;
+      try {
+        alreadyReloaded = sessionStorage.getItem('bible_reloaded_for_v') === latest;
+        if (!alreadyReloaded) sessionStorage.setItem('bible_reloaded_for_v', latest);
+      } catch (e) {}
+      if (!alreadyReloaded) {
+        const sep = window.location.search ? '&' : '?';
+        window.location.replace(`${window.location.pathname}${window.location.search}${sep}__r=${Date.now()}${window.location.hash}`);
+      }
+    }
+  } catch (e) {
+  } finally {
+    checkingAppUpdate = false;
+  }
+}
 
 class App {
   constructor() {
+    checkForAppUpdate();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForAppUpdate();
+    });
     this.navContainer = document.getElementById('nav-container');
     this.mainContainer = document.getElementById('app');
 
