@@ -7429,7 +7429,8 @@ body.about-active-view .main-content {
     font-size: 16px;
   }
 
-  .typing-summary-bar[data-active-mode="read"] .meditate-mark-read-btn {
+  .typing-summary-bar .meditate-mark-read-btn,
+  .typing-summary-bar .single-verse-read-chapter-btn {
     display: none !important;
   }
 

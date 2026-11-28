@@ -1,7 +1,7 @@
-import { CONFIG } from '../config.js?v=20261128_v17';
-import { Auth, Api, exchangeForLongSessionToken } from '../api.js?v=20261128_v17';
-import { trackEvent } from '../analytics.js?v=20261128_v17';
-import { navigate } from '../router.js?v=20261128_v17';
+import { CONFIG } from '../config.js?v=20261128_v18';
+import { Auth, Api, exchangeForLongSessionToken } from '../api.js?v=20261128_v18';
+import { trackEvent } from '../analytics.js?v=20261128_v18';
+import { navigate } from '../router.js?v=20261128_v18';
 
 let firebaseAuthInstance = null;
 let googleProviderInstance = null;

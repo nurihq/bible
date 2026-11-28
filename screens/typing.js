@@ -12,7 +12,7 @@ import {
   getRandomVerseRef,
   getNextPreloadedRandomVerse,
   replenishRandomVersePreloads
-} from '../bible-data.js?v=20261128_v17';
+} from '../bible-data.js?v=20261128_v18';
 import {
   getLocalStore,
   getPreferredTranslation,
@@ -97,13 +97,13 @@ import {
   DEFAULT_MEDITATE_FONT_CASE,
   DEFAULT_MEDITATE_FONT_COLOR,
   DEFAULT_MEDITATE_BOX_WIDTH
-} from '../api.js?v=20261128_v17';
+} from '../api.js?v=20261128_v18';
 import {
   renderMeditateArtworkSvg,
   TOTAL_MEDITATE_ART_TEMPLATES
-} from '../meditate-art.js?v=20261128_v17';
-import { trackEvent } from '../analytics.js?v=20261128_v17';
-import { navigate } from '../router.js?v=20261128_v17';
+} from '../meditate-art.js?v=20261128_v18';
+import { trackEvent } from '../analytics.js?v=20261128_v18';
+import { navigate } from '../router.js?v=20261128_v18';
 
 function escapeHtml(str) {
   return String(str)
@@ -1255,8 +1255,8 @@ export function renderTypingScreen(container, params = {}) {
           </div>
 
           <div class="typing-options-body actions-modal-body">
-            <!-- Mark as Read section (shown when not already on the main summary bar for that mode) -->
-            <div id="actions-mark-read-section" class="typing-options-section" ${singleVerseMode && activeMode === 'draw' ? 'hidden' : ''}>
+            <!-- Mark as Read section (shown in Actions modal; on desktop draw mode it's on the summary bar) -->
+            <div id="actions-mark-read-section" class="typing-options-section" ${singleVerseMode && activeMode === 'draw' && window.innerWidth > 720 ? 'hidden' : ''}>
               <div class="typing-options-section-label">
                 <span>Mark as Read</span>
               </div>
@@ -1841,7 +1841,7 @@ export function renderTypingScreen(container, params = {}) {
     if (toggleStatsCheckbox) toggleStatsCheckbox.checked = showTypingStats;
     if (toggleTagsCheckbox) toggleTagsCheckbox.checked = showProgressTags;
     if (actionsMarkReadSection) {
-      actionsMarkReadSection.hidden = Boolean(singleVerseMode && activeMode === 'draw');
+      actionsMarkReadSection.hidden = Boolean(singleVerseMode && activeMode === 'draw' && window.innerWidth > 720);
     }
     if (actionsStatsRow) {
       actionsStatsRow.hidden = activeMode === 'draw' || activeMode === 'read';
