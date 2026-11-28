@@ -1,1 +1,1 @@
-export { renderDrawingsScreen, renderDrawingsScreen as renderMeditationsScreen } from './drawings.js?v=20261128_v2';
+export { renderDrawingsScreen, renderDrawingsScreen as renderMeditationsScreen } from './drawings.js?v=20261128_v3';

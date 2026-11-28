@@ -7272,17 +7272,19 @@ body.about-active-view .main-content {
   color: var(--text-primary);
 }
 
+.nav-profile-dropdown[hidden] {
+  display: none !important;
+}
+
 /* ── Mobile-Only Condensed Top Bar & Reader Summary Bar ── */
 .nav-mobile-search-btn,
-.nav-mobile-only-item,
+.nav-profile-dropdown-item.nav-mobile-only-item,
 .mobile-drawer-search-row {
   display: none;
 }
 
 @media (max-width: 720px) {
-  .nav-center-tools .nav-search-wrapper,
-  .nav-center-tools .nav-browse-btn,
-  .nav-center-tools .nav-translation-select {
+  .nav-center-tools {
     display: none !important;
   }
 
@@ -7296,7 +7298,7 @@ body.about-active-view .main-content {
     display: none !important;
   }
 
-  .nav-mobile-only-item {
+  .nav-profile-dropdown-item.nav-mobile-only-item {
     display: flex;
   }
 

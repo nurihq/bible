@@ -9,16 +9,16 @@ import {
   getAllMeditations,
   getAllFavorites,
   getAllBookmarks
-} from '../api.js?v=20261128_v2';
+} from '../api.js?v=20261128_v3';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
   getBookById,
   getChapterVerseCount,
   searchBibleChapters
-} from '../bible-data.js?v=20261128_v2';
-import { trackEvent } from '../analytics.js?v=20261128_v2';
-import { navigate } from '../router.js?v=20261128_v2';
+} from '../bible-data.js?v=20261128_v3';
+import { trackEvent } from '../analytics.js?v=20261128_v3';
+import { navigate } from '../router.js?v=20261128_v3';
 
 function escapeHtml(str) {
   return String(str)
@@ -588,12 +588,13 @@ export class Navbar {
                 <option value="${t.code}" ${t.code === activeTr ? 'selected' : ''}>${t.shortName}</option>
               `).join('')}
             </select>
-
-            <button type="button" class="icon-btn nav-mobile-search-btn" id="nav-mobile-search-btn" title="Search, Books &amp; Version" aria-label="Search, Books &amp; Version">🔍</button>
           </div>
         ` : ''}
 
         <div class="nav-right">
+          ${showTools ? `
+            <button type="button" class="icon-btn nav-mobile-search-btn" id="nav-mobile-search-btn" title="Search, Books &amp; Version" aria-label="Search, Books &amp; Version">🔍</button>
+          ` : ''}
           ${!isHomeScreen && !isSignInScreen && !isAboutOrCharities ? `
             <a href="/${activeMode}" class="nav-about-btn nav-desktop-only-link ${isPromisesActive ? 'active' : ''}" id="nav-promises-btn" title="Scripture Promises">
               <span>⌨️</span>
@@ -832,10 +833,10 @@ export class Navbar {
       });
     }
 
-    // Close profile dropdown when clicking outside
+    // Close profile dropdown when clicking or tapping outside (touchstart/pointerdown needed for iOS Safari)
     if (!this._profileDocListenerAttached) {
       this._profileDocListenerAttached = true;
-      document.addEventListener('click', (e) => {
+      const closeDropdownIfOutside = (e) => {
         const dropdown = document.getElementById('nav-profile-dropdown');
         const menuWrapper = document.getElementById('nav-profile-menu-container');
         if (dropdown && !dropdown.hidden && (!menuWrapper || !menuWrapper.contains(e.target))) {
@@ -843,7 +844,9 @@ export class Navbar {
           const btn = document.getElementById('nav-profile-dropdown-btn');
           if (btn) btn.setAttribute('aria-expanded', 'false');
         }
-      });
+      };
+      document.addEventListener('pointerdown', closeDropdownIfOutside);
+      document.addEventListener('click', closeDropdownIfOutside);
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           const dropdown = document.getElementById('nav-profile-dropdown');
