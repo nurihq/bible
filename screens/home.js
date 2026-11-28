@@ -4,6 +4,7 @@ import {
   getLocalStore,
   getPreferredTranslation,
   getActiveModePref,
+  getSingleVerseModePref,
   getChapterProgressSummary,
   isVerseCovered,
   markVerseAsRead,
@@ -16,7 +17,7 @@ import {
   createBookmark,
   updateBookmarkLocation,
   findBookmarkByName
-} from '../api.js?v=20261128_v18';
+} from '../api.js?v=20261128_v19';
 import {
   getBookById,
   getNextChapterRef,
@@ -27,10 +28,10 @@ import {
   fetchChapterVerses,
   getCachedChapterVerses,
   prefetchChapterVerses
-} from '../bible-data.js?v=20261128_v18';
-import { generateArtBackgroundSvg } from '../meditate-art.js?v=20261128_v18';
-import { trackEvent } from '../analytics.js?v=20261128_v18';
-import { navigate } from '../router.js?v=20261128_v18';
+} from '../bible-data.js?v=20261128_v19';
+import { generateArtBackgroundSvg } from '../meditate-art.js?v=20261128_v19';
+import { trackEvent } from '../analytics.js?v=20261128_v19';
+import { navigate } from '../router.js?v=20261128_v19';
 
 export { renderLandingScreen as renderHomeScreen };
 
@@ -399,8 +400,8 @@ export function renderLandingScreen(container) {
       } catch (e) {}
     }
     trackEvent('votd_card_click', { ref: `${verse.bookName} ${verse.chapter}:${verse.verse}`, mode });
-    if (mode === 'draw') {
-      navigate(`/draw/${verse.bookId}/${verse.chapter}/${verse.verse}`);
+    if (mode === 'draw' || (mode !== 'read' && getSingleVerseModePref())) {
+      navigate(`/${mode}/${verse.bookId}/${verse.chapter}/${verse.verse}`);
       return;
     }
     navigate(`/${mode}/${verse.bookId}/${verse.chapter}?verse=${verse.verse}`);
