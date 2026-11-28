@@ -39,7 +39,7 @@ export function parseActiveRoute() {
   return { path: cleanPath, query };
 }
 
-export function navigate(to) {
+export function navigate(to, options = {}) {
   const raw = (to || '/').trim();
   let cleanTo = raw.replace(/^#/, '');
   if (!cleanTo.startsWith('/')) {
@@ -54,7 +54,11 @@ export function navigate(to) {
 
   const current = window.location.pathname + window.location.search;
   if (current !== targetUrl) {
-    window.history.pushState(null, '', targetUrl);
+    if (options && options.replace) {
+      window.history.replaceState(null, '', targetUrl);
+    } else {
+      window.history.pushState(null, '', targetUrl);
+    }
   }
   window.dispatchEvent(new CustomEvent('bible:route-changed', { detail: { path: cleanTo } }));
 }
