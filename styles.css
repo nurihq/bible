@@ -7360,17 +7360,29 @@ body.about-active-view .main-content {
 
   .summary-line-top {
     flex-wrap: nowrap;
+    align-items: center;
     gap: 0.35rem;
   }
 
   .summary-nav-group {
+    flex-wrap: nowrap;
+    flex: 1 1 auto;
     gap: 0.25rem;
     min-width: 0;
   }
 
+  .summary-heading {
+    min-width: 0;
+  }
+
   .summary-actions-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
     gap: 0.25rem;
-    flex-shrink: 0;
+    flex: 0 10 auto;
+    min-width: 68px;
   }
 
   .summary-title {
