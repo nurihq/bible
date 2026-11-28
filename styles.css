@@ -2667,16 +2667,77 @@ sup.verse-num.is-both {
     display: none;
   }
 
+  .browse-drawer {
+    top: 0.5rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    transform: none;
+    width: auto;
+    max-height: calc(100dvh - 1rem);
+    padding: 0.85rem;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .book-browser-header {
+    gap: 0.5rem;
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.65rem;
+    flex-wrap: nowrap;
+  }
+
+  .book-browser-tabs {
+    overflow-x: auto;
+    flex: 1;
+    min-width: 0;
+    scrollbar-width: none;
+  }
+
+  .book-tab-btn {
+    white-space: nowrap;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.75rem;
+  }
+
+  #close-browse-drawer-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
   .book-browser-body {
-    grid-template-columns: 1fr;
-    max-height: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-height: none;
+    overflow: visible;
+    flex: 1 1 auto;
   }
 
   .book-browser-books-list {
-    max-height: 150px;
+    max-height: 165px;
+    min-height: 110px;
     border-right: none;
     border-bottom: 1px solid var(--border-color);
+    padding-right: 0;
     padding-bottom: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .book-browser-chapters-panel {
+    overflow-y: visible;
+    padding-right: 0;
+  }
+
+  .drawer-verses-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  #drawer-open-chapter-btn {
+    width: 100%;
+    justify-content: center;
   }
 
   /* Full-height card tile on mobile for typing, speaking & reading with comfortable bottom breathing room */
@@ -7313,7 +7374,8 @@ body.about-active-view .main-content {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.75rem 1rem 0.65rem;
+    padding: 0 0 0.65rem;
+    margin-bottom: 0.65rem;
     border-bottom: 1px solid var(--border-color);
     background: var(--bg-surface);
   }
@@ -7328,13 +7390,14 @@ body.about-active-view .main-content {
 
   .mobile-drawer-search-wrapper .nav-search-icon {
     position: absolute;
-    left: 0.65rem;
+    left: 0.7rem;
     pointer-events: none;
   }
 
   .mobile-drawer-search-input {
     width: 100%;
-    padding: 0.45rem 0.65rem 0.45rem 2rem;
+    height: 38px;
+    padding: 0.45rem 0.75rem 0.45rem 2.1rem;
     font-size: 16px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-color);
@@ -7347,14 +7410,14 @@ body.about-active-view .main-content {
     top: calc(100% + 4px);
     left: 0;
     right: 0;
-    z-index: 50;
-    max-height: 240px;
+    z-index: 80;
+    max-height: 260px;
     overflow-y: auto;
   }
 
   .mobile-drawer-tr-select {
     flex-shrink: 0;
-    height: 36px;
+    height: 38px;
     font-size: 16px;
   }
 

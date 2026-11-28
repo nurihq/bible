@@ -1,5 +1,5 @@
-import { trackEvent } from '../analytics.js?v=20261128_v10';
-import { CONFIG } from '../config.js?v=20261128_v10';
+import { trackEvent } from '../analytics.js?v=20261128_v11';
+import { CONFIG } from '../config.js?v=20261128_v11';
 
 /**
  * About + Charities screens.
