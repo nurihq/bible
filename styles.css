@@ -7453,7 +7453,11 @@ body.about-active-view .main-content {
   .summary-line-top.is-compact-wrapped .summary-heading {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.12rem;
+    gap: 0.1rem;
+  }
+
+  .summary-line-top.is-compact-wrapped .summary-title {
+    line-height: 28px;
   }
 
   .summary-actions-group {
