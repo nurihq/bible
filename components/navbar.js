@@ -9,16 +9,16 @@ import {
   getAllMeditations,
   getAllFavorites,
   getAllBookmarks
-} from '../api.js?v=20261128_v4';
+} from '../api.js?v=20261128_v5';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
   getBookById,
   getChapterVerseCount,
   searchBibleChapters
-} from '../bible-data.js?v=20261128_v4';
-import { trackEvent } from '../analytics.js?v=20261128_v4';
-import { navigate } from '../router.js?v=20261128_v4';
+} from '../bible-data.js?v=20261128_v5';
+import { trackEvent } from '../analytics.js?v=20261128_v5';
+import { navigate } from '../router.js?v=20261128_v5';
 
 function escapeHtml(str) {
   return String(str)
@@ -311,30 +311,11 @@ export class Navbar {
     const mobileSearchDropdown = root.querySelector('#mobile-drawer-search-dropdown');
     if (mobileSearchInput && mobileSearchDropdown) {
       const renderMobileDropdown = (q) => {
-        const results = searchBibleChapters(q, 10);
-        if (results.length === 0) {
-          mobileSearchDropdown.innerHTML = `<div class="chapter-search-empty">No matching passages found</div>`;
-          mobileSearchDropdown.hidden = false;
-          return;
-        }
-        mobileSearchDropdown.innerHTML = results.map(r => {
-          const sum = getChapterProgressSummary(r.bookId, r.chapter, 'ALL');
-          const badge = sum.isFullyCompleted ? '✓' : (sum.isPartial ? `${sum.completedVersesCount}/${sum.totalVerses}` : `${r.totalChapters} ch`);
-          return `
-            <button type="button" class="chapter-search-item" data-book-id="${r.bookId}" data-chapter="${r.chapter}" data-verse="${r.verse || ''}">
-              <span class="chapter-search-title">${r.label}</span>
-              <span class="chapter-search-meta ${sum.isFullyCompleted ? 'is-done' : ''}">${badge}</span>
-            </button>
-          `;
-        }).join('');
-        mobileSearchDropdown.querySelectorAll('.chapter-search-item').forEach((item, idx) => {
-          item.addEventListener('click', () => {
-            mobileSearchDropdown.hidden = true;
-            this.closeDrawer();
-            this.navigateToSearchResult(results[idx]);
-          });
+        this.renderSearchResultsInto(mobileSearchDropdown, q, (r) => {
+          mobileSearchDropdown.hidden = true;
+          this.closeDrawer();
+          this.navigateToSearchResult(r);
         });
-        mobileSearchDropdown.hidden = false;
       };
 
       mobileSearchInput.addEventListener('input', () => {
@@ -464,8 +445,7 @@ export class Navbar {
     }
   }
 
-  renderSearchDropdown(query) {
-    const dropdown = document.getElementById('nav-search-dropdown');
+  renderSearchResultsInto(dropdown, query, onSelect) {
     if (!dropdown) return;
     const results = searchBibleChapters(query, 10);
     if (results.length === 0) {
@@ -499,9 +479,14 @@ export class Navbar {
     dropdown.querySelectorAll('.search-result-item').forEach(item => {
       item.addEventListener('click', () => {
         const r = results[Number(item.getAttribute('data-res-idx'))];
-        if (r) this.navigateToSearchResult(r);
+        if (r) onSelect(r);
       });
     });
+  }
+
+  renderSearchDropdown(query) {
+    const dropdown = document.getElementById('nav-search-dropdown');
+    this.renderSearchResultsInto(dropdown, query, (r) => this.navigateToSearchResult(r));
   }
 
   render(container, currentRoute) {
