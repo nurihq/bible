@@ -9,17 +9,17 @@ import {
   getAllMeditations,
   getAllFavorites,
   getAllBookmarks
-} from '../api.js?v=20261206_v7';
+} from '../api.js?v=20261206_v8';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
   getBookById,
   getChapterVerseCount,
   searchBibleChapters
-} from '../bible-data.js?v=20261206_v7';
-import { trackEvent } from '../analytics.js?v=20261206_v7';
-import { navigate } from '../router.js?v=20261206_v7';
-import { getVerseImagesCount } from '../images-store.js?v=20261206_v7';
+} from '../bible-data.js?v=20261206_v8';
+import { trackEvent } from '../analytics.js?v=20261206_v8';
+import { navigate } from '../router.js?v=20261206_v8';
+import { getVerseImagesCount } from '../images-store.js?v=20261206_v8';
 
 function escapeHtml(str) {
   return String(str)

@@ -1,8 +1,8 @@
 import {
   saveVerseImage,
   compressImageFileToBlob
-} from '../images-store.js?v=20261206_v7';
-import { trackEvent } from '../analytics.js?v=20261206_v7';
+} from '../images-store.js?v=20261206_v8';
+import { trackEvent } from '../analytics.js?v=20261206_v8';
 
 export const IMAGE_OVERLAY_FONTS = [
   { label: 'Classic Serif (Georgia)', value: 'Georgia, serif' },
@@ -115,6 +115,9 @@ export async function renderVerseImageToBlob(record) {
     fontColor: '#FFFFFF',
     fontCase: 'none',
     textBg: 'scrim',
+    imgZoom: 1,
+    imgX: 0,
+    imgY: 0,
     ...(record.overlay || {})
   };
 
@@ -135,14 +138,23 @@ export async function renderVerseImageToBlob(record) {
   }
 
   const canvas = document.createElement('canvas');
-  const width = imgEl ? (imgEl.naturalWidth || imgEl.width || 1080) : 1080;
-  const height = imgEl ? (imgEl.naturalHeight || imgEl.height || 1080) : 1080;
+  // Export at crisp 1080x1350 (4:5 portrait, matching the preview stage aspect ratio)
+  const width = 1080;
+  const height = 1350;
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
 
   if (imgEl) {
-    ctx.drawImage(imgEl, 0, 0, width, height);
+    const natW = imgEl.naturalWidth || imgEl.width || width;
+    const natH = imgEl.naturalHeight || imgEl.height || height;
+    const zoom = Math.max(1, Math.min(3, Number(overlay.imgZoom) || 1));
+    const coverScale = Math.max(width / natW, height / natH);
+    const drawW = natW * coverScale * zoom;
+    const drawH = natH * coverScale * zoom;
+    const drawX = (width - drawW) / 2 + ((Number(overlay.imgX) || 0) / 100) * width;
+    const drawY = (height - drawH) / 2 + ((Number(overlay.imgY) || 0) / 100) * height;
+    ctx.drawImage(imgEl, drawX, drawY, drawW, drawH);
   } else {
     const grad = ctx.createLinearGradient(0, 0, width, height);
     grad.addColorStop(0, '#1e293b');
@@ -315,6 +327,9 @@ export function openVerseImageEditor({
     fontColor: '#FFFFFF',
     fontCase: 'none',
     textBg: 'scrim',
+    imgZoom: 1,
+    imgX: 0,
+    imgY: 0,
     ...(existingImage?.overlay || {})
   };
 
@@ -326,7 +341,7 @@ export function openVerseImageEditor({
       <div class="typing-options-header">
         <div>
           <h2 class="typing-options-title">🖼️ Verse Image</h2>
-          <p class="vie-subtitle">${escapeHtml(verseRef)} (${escapeHtml(translation)}) — drag text to position</p>
+          <p class="vie-subtitle">${escapeHtml(verseRef)} (${escapeHtml(translation)}) — drag text or pan/zoom photo</p>
         </div>
         <button type="button" class="options-close-btn" id="vie-close-btn" aria-label="Close">✕</button>
       </div>
@@ -349,9 +364,16 @@ export function openVerseImageEditor({
         <div class="vie-controls">
           <div class="vie-control-row">
             <label class="btn btn-secondary btn-sm vie-photo-picker-btn" for="vie-file-input">
-              📷 ${previewObjUrl ? 'Change Photo' : 'Choose Photo from Phone'}
+              📷 ${previewObjUrl ? 'Change Photo' : 'Choose Photo'}
             </label>
             <input type="file" id="vie-file-input" accept="image/*" hidden />
+          </div>
+
+          <div class="vie-control-row vie-width-row" id="vie-crop-row" ${previewObjUrl ? '' : 'hidden'}>
+            <label for="vie-img-zoom-slider" class="vie-control-label">Zoom</label>
+            <input type="range" id="vie-img-zoom-slider" class="vie-width-slider" min="1" max="3" step="0.05" value="${overlay.imgZoom}" aria-label="Zoom photo" />
+            <span class="vie-width-lbl" id="vie-img-zoom-lbl">${Number(overlay.imgZoom).toFixed(1)}×</span>
+            <button type="button" class="btn btn-secondary btn-xs" id="vie-img-reset-btn" title="Reset crop &amp; zoom">↺</button>
           </div>
 
           <div class="vie-control-row vie-font-row">
@@ -406,10 +428,35 @@ export function openVerseImageEditor({
   const sizeLbl = backdrop.querySelector('#vie-size-lbl');
   const widthSlider = backdrop.querySelector('#vie-width-slider');
   const widthLbl = backdrop.querySelector('#vie-width-lbl');
+  const cropRow = backdrop.querySelector('#vie-crop-row');
+  const imgZoomSlider = backdrop.querySelector('#vie-img-zoom-slider');
+  const imgZoomLbl = backdrop.querySelector('#vie-img-zoom-lbl');
+  const imgResetBtn = backdrop.querySelector('#vie-img-reset-btn');
   const fileInput = backdrop.querySelector('#vie-file-input');
   const photoBtnLabel = backdrop.querySelector('.vie-photo-picker-btn');
   const saveBtn = backdrop.querySelector('#vie-save-btn');
   const shareBtn = backdrop.querySelector('#vie-share-btn');
+
+  function clampImagePan() {
+    const imgEl = backdrop.querySelector('#vie-bg-img');
+    const rect = stage.getBoundingClientRect();
+    const w = rect.width || 340;
+    const h = rect.height || 425;
+    const zoom = Math.max(1, Math.min(3, Number(overlay.imgZoom) || 1));
+    overlay.imgZoom = zoom;
+    if (imgEl && imgEl.naturalWidth && imgEl.naturalHeight) {
+      const coverScale = Math.max(w / imgEl.naturalWidth, h / imgEl.naturalHeight);
+      const drawW = imgEl.naturalWidth * coverScale * zoom;
+      const drawH = imgEl.naturalHeight * coverScale * zoom;
+      const maxX = Math.max(0, ((drawW - w) / (2 * w)) * 100);
+      const maxY = Math.max(0, ((drawH - h) / (2 * h)) * 100);
+      overlay.imgX = Math.max(-maxX, Math.min(maxX, Number(overlay.imgX) || 0));
+      overlay.imgY = Math.max(-maxY, Math.min(maxY, Number(overlay.imgY) || 0));
+    } else {
+      overlay.imgX = 0;
+      overlay.imgY = 0;
+    }
+  }
 
   function applyOverlayStyles() {
     box.style.left = `${overlay.textX}%`;
@@ -422,8 +469,18 @@ export function openVerseImageEditor({
     box.className = `vie-overlay-box bg-${overlay.textBg}`;
     sizeLbl.textContent = `${overlay.fontSize}px`;
     if (widthLbl) widthLbl.textContent = `${overlay.widthPct}%`;
+
+    clampImagePan();
+    const imgEl = backdrop.querySelector('#vie-bg-img');
+    if (imgEl) {
+      imgEl.style.transform = `translate(${overlay.imgX}%, ${overlay.imgY}%) scale(${overlay.imgZoom})`;
+    }
+    if (imgZoomSlider) imgZoomSlider.value = String(overlay.imgZoom);
+    if (imgZoomLbl) imgZoomLbl.textContent = `${Number(overlay.imgZoom).toFixed(1)}×`;
   }
   applyOverlayStyles();
+  const initialImg = backdrop.querySelector('#vie-bg-img');
+  if (initialImg) initialImg.addEventListener('load', applyOverlayStyles);
 
   // Drag to reposition overlay text (touch + mouse via Pointer Events)
   let dragging = false;
@@ -433,6 +490,7 @@ export function openVerseImageEditor({
   let startPctY = overlay.textY;
 
   box.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
     e.preventDefault();
     dragging = true;
     dragStartX = e.clientX;
@@ -457,6 +515,81 @@ export function openVerseImageEditor({
   box.addEventListener('pointerup', endDrag);
   box.addEventListener('pointercancel', endDrag);
 
+  // Pan & pinch-to-zoom the background photo on #vie-stage
+  const activePointers = new Map();
+  let panStartImgX = 0;
+  let panStartImgY = 0;
+  let panAnchorX = 0;
+  let panAnchorY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (!backdrop.querySelector('#vie-bg-img')) return;
+    if (e.target.closest('#vie-overlay-box')) return;
+    e.preventDefault();
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+    if (activePointers.size === 1) {
+      panAnchorX = e.clientX;
+      panAnchorY = e.clientY;
+      panStartImgX = overlay.imgX;
+      panStartImgY = overlay.imgY;
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchStartZoom = overlay.imgZoom;
+    }
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    if (activePointers.size === 1) {
+      const dxPct = ((e.clientX - panAnchorX) / rect.width) * 100;
+      const dyPct = ((e.clientY - panAnchorY) / rect.height) * 100;
+      overlay.imgX = panStartImgX + dxPct;
+      overlay.imgY = panStartImgY + dyPct;
+      applyOverlayStyles();
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      overlay.imgZoom = Math.max(1, Math.min(3, Math.round(pinchStartZoom * (dist / pinchStartDist) * 20) / 20));
+      applyOverlayStyles();
+    }
+  });
+
+  const endStagePointer = (e) => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 1) {
+      const [pt] = Array.from(activePointers.values());
+      panAnchorX = pt.x;
+      panAnchorY = pt.y;
+      panStartImgX = overlay.imgX;
+      panStartImgY = overlay.imgY;
+    }
+  };
+  stage.addEventListener('pointerup', endStagePointer);
+  stage.addEventListener('pointercancel', endStagePointer);
+
+  if (imgZoomSlider) {
+    imgZoomSlider.addEventListener('input', (e) => {
+      overlay.imgZoom = Number(e.target.value) || 1;
+      applyOverlayStyles();
+    });
+  }
+  if (imgResetBtn) {
+    imgResetBtn.addEventListener('click', () => {
+      overlay.imgZoom = 1;
+      overlay.imgX = 0;
+      overlay.imgY = 0;
+      applyOverlayStyles();
+    });
+  }
+
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
@@ -465,6 +598,10 @@ export function openVerseImageEditor({
       if (previewObjUrl) URL.revokeObjectURL(previewObjUrl);
       previewObjUrl = URL.createObjectURL(currentImageBlob);
       stage.classList.add('has-photo');
+      if (cropRow) cropRow.hidden = false;
+      overlay.imgZoom = 1;
+      overlay.imgX = 0;
+      overlay.imgY = 0;
       const emptyHint = backdrop.querySelector('#vie-empty-hint');
       if (emptyHint) emptyHint.remove();
       let imgEl = backdrop.querySelector('#vie-bg-img');
@@ -473,9 +610,11 @@ export function openVerseImageEditor({
         imgEl.id = 'vie-bg-img';
         imgEl.className = 'vie-bg-img';
         imgEl.alt = '';
+        imgEl.addEventListener('load', applyOverlayStyles);
         stage.prepend(imgEl);
       }
       imgEl.src = previewObjUrl;
+      applyOverlayStyles();
       if (photoBtnLabel) photoBtnLabel.textContent = '📷 Change Photo';
     } catch (e) {}
   });

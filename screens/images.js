@@ -1,14 +1,14 @@
 import {
   getAllVerseImages,
   deleteVerseImage
-} from '../images-store.js?v=20261206_v7';
+} from '../images-store.js?v=20261206_v8';
 import {
   openVerseImageEditor,
   shareRenderedVerseImage,
   downloadRenderedVerseImage
-} from '../components/verse-image-editor.js?v=20261206_v7';
-import { trackEvent } from '../analytics.js?v=20261206_v7';
-import { navigate } from '../router.js?v=20261206_v7';
+} from '../components/verse-image-editor.js?v=20261206_v8';
+import { trackEvent } from '../analytics.js?v=20261206_v8';
+import { navigate } from '../router.js?v=20261206_v8';
 
 function escapeHtml(str) {
   return String(str || '')
@@ -134,7 +134,7 @@ export function renderImagesScreen(container) {
               return `
                 <div class="image-gallery-card" data-id="${escapeHtml(item.id)}">
                   <div class="image-gallery-thumb" data-action="edit" role="button" tabindex="0" title="Tap to edit">
-                    ${imgUrl ? `<img src="${imgUrl}" alt="${escapeHtml(item.verseRef)}" class="image-gallery-bg" />` : ''}
+                    ${imgUrl ? `<img src="${imgUrl}" alt="${escapeHtml(item.verseRef)}" class="image-gallery-bg" style="transform: translate(${ov.imgX || 0}%, ${ov.imgY || 0}%) scale(${ov.imgZoom || 1});" />` : ''}
                     <div
                       class="vie-overlay-box is-thumb bg-${escapeHtml(ov.textBg || 'scrim')}"
                       style="left:${ov.textX ?? 50}%; top:${ov.textY ?? 50}%; width:${ov.widthPct ?? 84}%; font-family:${escapeHtml(ov.fontFamily || 'Georgia, serif')}; font-size:${Math.max(10, Math.round((ov.fontSize || 20) * 0.65))}px; color:${escapeHtml(ov.fontColor || '#FFFFFF')};"

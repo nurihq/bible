@@ -7575,17 +7575,19 @@ body.about-active-view .main-content {
 }
 
 .vie-stage.has-photo {
-  aspect-ratio: auto;
-  min-height: 240px;
-  max-height: 420px;
+  cursor: grab;
+}
+
+.vie-stage.has-photo:active {
+  cursor: grabbing;
 }
 
 .vie-bg-img {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 420px;
+  height: 100%;
   object-fit: cover;
+  transform-origin: center center;
   pointer-events: none;
 }
 
