@@ -1,13 +1,13 @@
 import {
   getAllVerseImages,
   deleteVerseImage
-} from '../images-store.js?v=20261206_v3';
+} from '../images-store.js?v=20261206_v4';
 import {
   openVerseImageEditor,
   shareRenderedVerseImage
-} from '../components/verse-image-editor.js?v=20261206_v3';
-import { trackEvent } from '../analytics.js?v=20261206_v3';
-import { navigate } from '../router.js?v=20261206_v3';
+} from '../components/verse-image-editor.js?v=20261206_v4';
+import { trackEvent } from '../analytics.js?v=20261206_v4';
+import { navigate } from '../router.js?v=20261206_v4';
 
 function escapeHtml(str) {
   return String(str || '')
@@ -76,6 +76,13 @@ export function renderImagesScreen(container) {
               🔖 Bookmarks
             </button>
           </div>
+        </div>
+
+        <div class="images-local-disclaimer" role="note">
+          <span class="images-local-disclaimer-icon">📱</span>
+          <span>
+            <strong>Stored on this device only:</strong> Verse images are saved locally in your browser and are not synced to the cloud. Clearing site data or switching devices will not carry them over.
+          </span>
         </div>
 
         ${images.length > 0 ? `
