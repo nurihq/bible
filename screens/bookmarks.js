@@ -8,14 +8,16 @@ import {
   deleteBookmarkHistoryEntry,
   setActiveModePref,
   getPreferredTranslation
-} from '../api.js?v=20261206_v2';
+} from '../api.js?v=20261206_v3';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
-  getBookById
-} from '../bible-data.js?v=20261206_v2';
-import { trackEvent } from '../analytics.js?v=20261206_v2';
-import { navigate } from '../router.js?v=20261206_v2';
+  getBookById,
+  fetchChapterVerses
+} from '../bible-data.js?v=20261206_v3';
+import { trackEvent } from '../analytics.js?v=20261206_v3';
+import { navigate } from '../router.js?v=20261206_v3';
+import { shareVerseText, openVerseImageEditor } from '../components/verse-image-editor.js?v=20261206_v3';
 
 function escapeHtml(str) {
   return String(str || '')
@@ -399,6 +401,22 @@ export function renderBookmarksScreen(container) {
             >
               🎨 Draw
             </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm bookmark-image-btn"
+              data-id="${escapeHtml(bm.id)}"
+              title="Overlay this verse onto a photo"
+            >
+              🖼️ Image
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm bookmark-share-btn"
+              data-id="${escapeHtml(bm.id)}"
+              title="Share verse"
+            >
+              📤 Share
+            </button>
           </div>
         </div>
 
@@ -628,6 +646,49 @@ export function renderBookmarksScreen(container) {
         setActiveModePref('draw');
         trackEvent('jump_bookmark_draw', { bookId, chapter: ch, verse: vr });
         navigate(`/draw/${bookId}/${ch}/${vr}`);
+      });
+    });
+
+    async function resolveBookmarkVersePayload(bm) {
+      const book = getBookById(bm.bookId);
+      const vr = bm.verse || 1;
+      const tr = bm.translation || getPreferredTranslation() || 'ESV';
+      const verseRef = bm.verseRef || `${book.name} ${bm.chapter}:${vr}`;
+      let verseText = bm.verseText || '';
+      if (!verseText) {
+        try {
+          const verses = await fetchChapterVerses(tr, bm.bookId, bm.chapter);
+          const match = verses.find(v => Number(v.verse) === Number(vr));
+          if (match && match.text) verseText = match.text;
+        } catch (e) {}
+      }
+      return {
+        verseRef,
+        verseText,
+        translation: tr,
+        bookId: bm.bookId,
+        chapter: bm.chapter,
+        verse: vr
+      };
+    }
+
+    // Share bookmark verse
+    container.querySelectorAll('.bookmark-share-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const bm = bookmarks.find(b => b.id === btn.getAttribute('data-id'));
+        if (!bm) return;
+        const payload = await resolveBookmarkVersePayload(bm);
+        shareVerseText({ ...payload, triggerEl: btn });
+      });
+    });
+
+    // Overlay bookmark verse onto photo
+    container.querySelectorAll('.bookmark-image-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const bm = bookmarks.find(b => b.id === btn.getAttribute('data-id'));
+        if (!bm) return;
+        const payload = await resolveBookmarkVersePayload(bm);
+        openVerseImageEditor(payload);
       });
     });
 

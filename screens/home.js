@@ -17,7 +17,7 @@ import {
   createBookmark,
   updateBookmarkLocation,
   findBookmarkByName
-} from '../api.js?v=20261206_v2';
+} from '../api.js?v=20261206_v3';
 import {
   getBookById,
   getNextChapterRef,
@@ -28,10 +28,10 @@ import {
   fetchChapterVerses,
   getCachedChapterVerses,
   prefetchChapterVerses
-} from '../bible-data.js?v=20261206_v2';
-import { generateArtBackgroundSvg } from '../meditate-art.js?v=20261206_v2';
-import { trackEvent } from '../analytics.js?v=20261206_v2';
-import { navigate } from '../router.js?v=20261206_v2';
+} from '../bible-data.js?v=20261206_v3';
+import { generateArtBackgroundSvg } from '../meditate-art.js?v=20261206_v3';
+import { trackEvent } from '../analytics.js?v=20261206_v3';
+import { navigate } from '../router.js?v=20261206_v3';
 
 export { renderLandingScreen as renderHomeScreen };
 

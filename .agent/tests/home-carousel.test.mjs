@@ -548,3 +548,24 @@ test('11. Completing all non-omitted verses of a chapter (e.g. Mark 7 without v1
   assert.equal(summary.isFullyCompleted, true, 'Mark 7 must be marked fully completed');
   assert.equal(api.isChapterRecordFullyRead(summary.record), true);
 });
+
+test('12. Share and Image overlay actions exist on Favorites, Bookmarks, Navbar, and /images route', () => {
+  const favSrc = fs.readFileSync(path.join(ROOT_DIR, 'screens/favorites.js'), 'utf8');
+  const bmSrc = fs.readFileSync(path.join(ROOT_DIR, 'screens/bookmarks.js'), 'utf8');
+  const navSrc = fs.readFileSync(path.join(ROOT_DIR, 'components/navbar.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(ROOT_DIR, 'app.js'), 'utf8');
+  const imgStoreSrc = fs.readFileSync(path.join(ROOT_DIR, 'images-store.js'), 'utf8');
+  const imgScreenSrc = fs.readFileSync(path.join(ROOT_DIR, 'screens/images.js'), 'utf8');
+  const editorSrc = fs.readFileSync(path.join(ROOT_DIR, 'components/verse-image-editor.js'), 'utf8');
+
+  assert.match(favSrc, /data-action="share"/, 'Favorites must render a Share button');
+  assert.match(favSrc, /data-action="image"/, 'Favorites must render an Image button');
+  assert.match(bmSrc, /bookmark-share-btn/, 'Bookmarks must render a Share button');
+  assert.match(bmSrc, /bookmark-image-btn/, 'Bookmarks must render an Image button');
+  assert.match(navSrc, /href="\/images"/, 'Profile dropdown must include Images link');
+  assert.match(appSrc, /path === '\/images'/, 'App router must handle /images');
+  assert.match(imgStoreSrc, /bible_app_images_db/, 'Images must be stored locally in IndexedDB');
+  assert.match(imgScreenSrc, /openVerseImageEditor/, 'Images screen must support editing saved images');
+  assert.match(imgScreenSrc, /shareRenderedVerseImage/, 'Images screen must support sharing saved images');
+  assert.match(editorSrc, /navigator\.share/, 'Image editor must support native sharing');
+});

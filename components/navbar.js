@@ -9,16 +9,17 @@ import {
   getAllMeditations,
   getAllFavorites,
   getAllBookmarks
-} from '../api.js?v=20261206_v2';
+} from '../api.js?v=20261206_v3';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
   getBookById,
   getChapterVerseCount,
   searchBibleChapters
-} from '../bible-data.js?v=20261206_v2';
-import { trackEvent } from '../analytics.js?v=20261206_v2';
-import { navigate } from '../router.js?v=20261206_v2';
+} from '../bible-data.js?v=20261206_v3';
+import { trackEvent } from '../analytics.js?v=20261206_v3';
+import { navigate } from '../router.js?v=20261206_v3';
+import { getVerseImagesCount } from '../images-store.js?v=20261206_v3';
 
 function escapeHtml(str) {
   return String(str)
@@ -515,6 +516,7 @@ export class Navbar {
     const isDrawingsActive = cleanPath === '/drawings' || cleanPath === '/meditations';
     const isFavoritesActive = cleanPath === '/favorites';
     const isBookmarksActive = cleanPath === '/bookmarks';
+    const isImagesActive = cleanPath === '/images';
     const allDrawings = getAllDrawings();
     const drawingsCount = allDrawings.length;
     const allFavs = getAllFavorites();
@@ -670,6 +672,12 @@ export class Navbar {
                   <span class="nav-item-title">Drawings</span>
                   <span class="nav-item-badge">${drawingsCount}</span>
                 </a>
+
+                <a href="/images" class="nav-profile-dropdown-item ${isImagesActive ? 'active' : ''}" id="nav-menu-images-btn">
+                  <span class="nav-item-icon">🖼️</span>
+                  <span class="nav-item-title">Images</span>
+                  <span class="nav-item-badge" id="nav-images-badge">0</span>
+                </a>
               </div>
 
               <div class="nav-profile-dropdown-divider"></div>
@@ -703,6 +711,19 @@ export class Navbar {
       ` : ''}
       <div id="browse-drawer-root" hidden></div>
     `;
+
+    // Async populate Images count badge from IndexedDB & keep updated
+    const refreshImagesBadge = () => {
+      getVerseImagesCount().then(cnt => {
+        const badge = document.getElementById('nav-images-badge');
+        if (badge) badge.textContent = String(cnt);
+      }).catch(() => {});
+    };
+    refreshImagesBadge();
+    if (!this._imagesListenerAttached) {
+      this._imagesListenerAttached = true;
+      window.addEventListener('bible:images-changed', refreshImagesBadge);
+    }
 
     // Back button
     const backBtn = container.querySelector('#nav-back-btn');

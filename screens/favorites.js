@@ -3,10 +3,11 @@ import {
   removeVerseFavorite,
   updateFavoriteComment,
   setActiveModePref
-} from '../api.js?v=20261206_v2';
-import { getBookById } from '../bible-data.js?v=20261206_v2';
-import { trackEvent } from '../analytics.js?v=20261206_v2';
-import { navigate } from '../router.js?v=20261206_v2';
+} from '../api.js?v=20261206_v3';
+import { getBookById } from '../bible-data.js?v=20261206_v3';
+import { trackEvent } from '../analytics.js?v=20261206_v3';
+import { navigate } from '../router.js?v=20261206_v3';
+import { shareVerseText, openVerseImageEditor } from '../components/verse-image-editor.js?v=20261206_v3';
 
 function escapeHtml(str) {
   return String(str || '')
@@ -267,6 +268,12 @@ export function renderFavoritesScreen(container) {
             <button type="button" class="btn btn-secondary btn-sm favorite-meditate-btn" data-action="draw" title="Draw and color this verse">
               🎨 Draw
             </button>
+            <button type="button" class="btn btn-secondary btn-sm favorite-image-btn" data-action="image" title="Overlay this verse onto a photo">
+              🖼️ Image
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm favorite-share-btn" data-action="share" title="Share verse">
+              📤 Share
+            </button>
             <button type="button" class="btn btn-secondary btn-sm favorite-copy-btn" data-action="copy" title="Copy verse text to clipboard">
               📋
             </button>
@@ -400,6 +407,41 @@ export function renderFavoritesScreen(container) {
               btn.textContent = orig;
             }, 1500);
           }).catch(() => {});
+          return;
+        }
+
+        if (action === 'share') {
+          const fav = favorites.find(f => f.key === card.getAttribute('data-key'));
+          const textEl = card.querySelector('.favorite-card-text');
+          const refEl = card.querySelector('.favorite-card-ref');
+          const verseText = fav?.verseText || (textEl ? textEl.textContent.replace(/^[“"]|[”"]$/g, '') : '');
+          const verseRef = fav?.verseRef || (refEl ? refEl.textContent : '');
+          shareVerseText({
+            verseRef,
+            verseText,
+            translation: fav?.translation || 'ESV',
+            bookId,
+            chapter,
+            verse,
+            triggerEl: btn
+          });
+          return;
+        }
+
+        if (action === 'image') {
+          const fav = favorites.find(f => f.key === card.getAttribute('data-key'));
+          const textEl = card.querySelector('.favorite-card-text');
+          const refEl = card.querySelector('.favorite-card-ref');
+          const verseText = fav?.verseText || (textEl ? textEl.textContent.replace(/^[“"]|[”"]$/g, '') : '');
+          const verseRef = fav?.verseRef || (refEl ? refEl.textContent : '');
+          openVerseImageEditor({
+            verseRef,
+            verseText,
+            translation: fav?.translation || 'ESV',
+            bookId,
+            chapter,
+            verse
+          });
           return;
         }
 
