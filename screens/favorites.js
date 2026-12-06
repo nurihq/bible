@@ -3,11 +3,11 @@ import {
   removeVerseFavorite,
   updateFavoriteComment,
   setActiveModePref
-} from '../api.js?v=20261206_v6';
-import { getBookById } from '../bible-data.js?v=20261206_v6';
-import { trackEvent } from '../analytics.js?v=20261206_v6';
-import { navigate } from '../router.js?v=20261206_v6';
-import { shareVerseText, openVerseImageEditor } from '../components/verse-image-editor.js?v=20261206_v6';
+} from '../api.js?v=20261206_v7';
+import { getBookById } from '../bible-data.js?v=20261206_v7';
+import { trackEvent } from '../analytics.js?v=20261206_v7';
+import { navigate } from '../router.js?v=20261206_v7';
+import { shareVerseText, openVerseImageEditor } from '../components/verse-image-editor.js?v=20261206_v7';
 
 function escapeHtml(str) {
   return String(str || '')

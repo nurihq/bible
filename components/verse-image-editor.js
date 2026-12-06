@@ -1,8 +1,8 @@
 import {
   saveVerseImage,
   compressImageFileToBlob
-} from '../images-store.js?v=20261206_v6';
-import { trackEvent } from '../analytics.js?v=20261206_v6';
+} from '../images-store.js?v=20261206_v7';
+import { trackEvent } from '../analytics.js?v=20261206_v7';
 
 export const IMAGE_OVERLAY_FONTS = [
   { label: 'Classic Serif (Georgia)', value: 'Georgia, serif' },
@@ -218,11 +218,43 @@ export async function renderVerseImageToBlob(record) {
   return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
+function triggerPngDownload(blob, fileName) {
+  const dlUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = dlUrl;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+}
+
+export async function downloadRenderedVerseImage(record, triggerEl = null) {
+  const prevHtml = triggerEl ? triggerEl.innerHTML : '';
+  if (triggerEl) {
+    triggerEl.disabled = true;
+    triggerEl.innerHTML = '⏳';
+  }
+  try {
+    const blob = await renderVerseImageToBlob(record);
+    if (!blob) throw new Error('Could not render image');
+    const safeSlug = String(record.verseRef || 'verse').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
+    triggerPngDownload(blob, `${safeSlug}.png`);
+    trackEvent('verse_image_download', { ref: record.verseRef });
+    return true;
+  } finally {
+    if (triggerEl && triggerEl.isConnected) {
+      triggerEl.disabled = false;
+      triggerEl.innerHTML = prevHtml;
+    }
+  }
+}
+
 export async function shareRenderedVerseImage(record, triggerEl = null) {
   const prevText = triggerEl ? triggerEl.innerHTML : '';
   if (triggerEl) {
     triggerEl.disabled = true;
-    triggerEl.innerHTML = '⏳ Preparing...';
+    triggerEl.innerHTML = '⏳';
   }
   try {
     const blob = await renderVerseImageToBlob(record);
@@ -245,14 +277,7 @@ export async function shareRenderedVerseImage(record, triggerEl = null) {
     }
 
     // Fallback: download image file directly
-    const dlUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = dlUrl;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+    triggerPngDownload(blob, fileName);
     trackEvent('verse_image_download', { ref: record.verseRef });
     return true;
   } finally {

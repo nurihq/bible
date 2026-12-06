@@ -1,5 +1,5 @@
-import { Navbar } from './components/navbar.js?v=20261206_v6';
-import { initPullToRefresh } from './components/pull-to-refresh.js?v=20261206_v6';
+import { Navbar } from './components/navbar.js?v=20261206_v7';
+import { initPullToRefresh } from './components/pull-to-refresh.js?v=20261206_v7';
 import {
   Auth,
   syncLocalToCloud,
@@ -10,23 +10,23 @@ import {
   setActiveModePref,
   getLocalStore,
   initFirebaseAuthObserver
-} from './api.js?v=20261206_v6';
-import { initGA, trackPageView } from './analytics.js?v=20261206_v6';
-import { getBookById, replenishRandomVersePreloads, getNextPreloadedRandomVerse } from './bible-data.js?v=20261206_v6';
-import { navigate, parseActiveRoute } from './router.js?v=20261206_v6';
-export { navigate, parseActiveRoute } from './router.js?v=20261206_v6';
+} from './api.js?v=20261206_v7';
+import { initGA, trackPageView } from './analytics.js?v=20261206_v7';
+import { getBookById, replenishRandomVersePreloads, getNextPreloadedRandomVerse } from './bible-data.js?v=20261206_v7';
+import { navigate, parseActiveRoute } from './router.js?v=20261206_v7';
+export { navigate, parseActiveRoute } from './router.js?v=20261206_v7';
 
-import { renderSignInScreen } from './screens/signin.js?v=20261206_v6';
-import { renderLandingScreen } from './screens/home.js?v=20261206_v6';
-import { renderTypingScreen } from './screens/typing.js?v=20261206_v6';
-import { renderProgressScreen } from './screens/progress.js?v=20261206_v6';
-import { renderDrawingsScreen } from './screens/drawings.js?v=20261206_v6';
-import { renderFavoritesScreen } from './screens/favorites.js?v=20261206_v6';
-import { renderBookmarksScreen } from './screens/bookmarks.js?v=20261206_v6';
-import { renderImagesScreen } from './screens/images.js?v=20261206_v6';
-import { renderAboutScreen, renderCharitiesScreen } from './screens/about.js?v=20261206_v6';
+import { renderSignInScreen } from './screens/signin.js?v=20261206_v7';
+import { renderLandingScreen } from './screens/home.js?v=20261206_v7';
+import { renderTypingScreen } from './screens/typing.js?v=20261206_v7';
+import { renderProgressScreen } from './screens/progress.js?v=20261206_v7';
+import { renderDrawingsScreen } from './screens/drawings.js?v=20261206_v7';
+import { renderFavoritesScreen } from './screens/favorites.js?v=20261206_v7';
+import { renderBookmarksScreen } from './screens/bookmarks.js?v=20261206_v7';
+import { renderImagesScreen } from './screens/images.js?v=20261206_v7';
+import { renderAboutScreen, renderCharitiesScreen } from './screens/about.js?v=20261206_v7';
 
-const APP_VERSION = '20261206_v6';
+const APP_VERSION = '20261206_v7';
 let checkingAppUpdate = false;
 
 async function checkForAppUpdate() {

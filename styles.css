@@ -7872,13 +7872,41 @@ body.about-active-view .main-content {
 .image-gallery-actions {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: space-between;
+  gap: 0.25rem;
+  padding-top: 0.2rem;
+  border-top: 1px solid var(--border-color);
 }
 
-.image-gallery-actions .btn:first-child,
-.image-gallery-actions .btn:nth-child(2) {
-  flex: 1;
-  justify-content: center;
+.image-delete-btn:hover {
+  color: #ef4444;
+}
+
+.images-confirm-card {
+  width: min(380px, 100%);
+  overflow: hidden;
+}
+
+.images-confirm-body {
+  padding: 0.9rem 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.images-confirm-body p {
+  margin: 0;
+}
+
+.btn-danger {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  background: #dc2626;
+  border-color: #dc2626;
 }
 
 .favorite-card-actions,

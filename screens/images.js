@@ -1,13 +1,14 @@
 import {
   getAllVerseImages,
   deleteVerseImage
-} from '../images-store.js?v=20261206_v6';
+} from '../images-store.js?v=20261206_v7';
 import {
   openVerseImageEditor,
-  shareRenderedVerseImage
-} from '../components/verse-image-editor.js?v=20261206_v6';
-import { trackEvent } from '../analytics.js?v=20261206_v6';
-import { navigate } from '../router.js?v=20261206_v6';
+  shareRenderedVerseImage,
+  downloadRenderedVerseImage
+} from '../components/verse-image-editor.js?v=20261206_v7';
+import { trackEvent } from '../analytics.js?v=20261206_v7';
+import { navigate } from '../router.js?v=20261206_v7';
 
 function escapeHtml(str) {
   return String(str || '')
@@ -148,9 +149,32 @@ export function renderImagesScreen(container) {
                       <span class="image-gallery-date">${formatDate(item.updatedAt || item.createdAt)}</span>
                     </div>
                     <div class="image-gallery-actions">
-                      <button type="button" class="btn btn-secondary btn-sm" data-action="edit" title="Edit image & text">✏️ Edit</button>
-                      <button type="button" class="btn btn-primary btn-sm" data-action="share" title="Share image">📤 Share</button>
-                      <button type="button" class="btn btn-secondary btn-sm" data-action="delete" title="Delete image">🗑️</button>
+                      <button type="button" class="votd-mobile-action-btn" data-action="edit" title="Edit image &amp; text" aria-label="Edit image">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 20h9"/>
+                          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                        </svg>
+                      </button>
+                      <button type="button" class="votd-mobile-action-btn" data-action="share" title="Share image" aria-label="Share image">
+                        <svg class="votd-share-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                          <polyline points="16 6 12 2 8 6"/>
+                          <line x1="12" y1="2" x2="12" y2="15"/>
+                        </svg>
+                      </button>
+                      <button type="button" class="votd-mobile-action-btn" data-action="download" title="Download PNG" aria-label="Download PNG">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                          <polyline points="7 10 12 15 17 10"/>
+                          <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                      </button>
+                      <button type="button" class="votd-mobile-action-btn image-delete-btn" data-action="delete" title="Delete image" aria-label="Delete image">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="3 6 5 6 21 6"/>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        </svg>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -159,9 +183,59 @@ export function renderImagesScreen(container) {
           </div>
         `}
       </div>
+
+      <div class="typing-options-backdrop vie-backdrop" id="images-delete-confirm-backdrop" hidden>
+        <div class="typing-options-card images-confirm-card" role="dialog" aria-modal="true" aria-labelledby="images-confirm-title">
+          <div class="typing-options-header">
+            <h2 class="typing-options-title" id="images-confirm-title">Delete Verse Image?</h2>
+            <button type="button" class="options-close-btn" id="images-confirm-close-btn" aria-label="Close">✕</button>
+          </div>
+          <div class="images-confirm-body">
+            <p id="images-confirm-msg">Are you sure you want to delete this saved image from this device?</p>
+          </div>
+          <div class="vie-footer">
+            <button type="button" class="btn btn-secondary btn-sm" id="images-confirm-cancel-btn">Cancel</button>
+            <button type="button" class="btn btn-danger btn-sm" id="images-confirm-delete-btn">Delete</button>
+          </div>
+        </div>
+      </div>
     `;
 
     attachListeners();
+  }
+
+  function openDeleteConfirmModal(item) {
+    const backdrop = container.querySelector('#images-delete-confirm-backdrop');
+    const msgEl = container.querySelector('#images-confirm-msg');
+    const cancelBtn = container.querySelector('#images-confirm-cancel-btn');
+    const closeBtn = container.querySelector('#images-confirm-close-btn');
+    const confirmBtn = container.querySelector('#images-confirm-delete-btn');
+    if (!backdrop || !confirmBtn) return;
+
+    if (msgEl) {
+      msgEl.textContent = `Delete the saved verse image for ${item.verseRef || 'this verse'}? This only removes it from this device.`;
+    }
+    backdrop.hidden = false;
+
+    const closeModal = () => {
+      backdrop.hidden = true;
+    };
+    cancelBtn.onclick = closeModal;
+    closeBtn.onclick = closeModal;
+    backdrop.onclick = (e) => {
+      if (e.target === backdrop) closeModal();
+    };
+    confirmBtn.onclick = async () => {
+      confirmBtn.disabled = true;
+      try {
+        await deleteVerseImage(item.id);
+        trackEvent('verse_image_deleted', { ref: item.verseRef });
+        closeModal();
+        await loadAndRender();
+      } finally {
+        confirmBtn.disabled = false;
+      }
+    };
   }
 
   function attachListeners() {
@@ -206,12 +280,10 @@ export function renderImagesScreen(container) {
             });
           } else if (action === 'share') {
             await shareRenderedVerseImage(item, el);
+          } else if (action === 'download') {
+            await downloadRenderedVerseImage(item, el);
           } else if (action === 'delete') {
-            if (confirm(`Delete saved image for ${item.verseRef}?`)) {
-              await deleteVerseImage(item.id);
-              trackEvent('verse_image_deleted', { ref: item.verseRef });
-              await loadAndRender();
-            }
+            openDeleteConfirmModal(item);
           }
         });
       });
