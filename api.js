@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js?v=20261206_v1';
+import { CONFIG } from './config.js?v=20261206_v2';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
@@ -7,8 +7,9 @@ import {
   TOTAL_NT_CHAPTERS,
   TOTAL_BIBLE_VERSES,
   getChapterVerseCount,
+  getChapterOmittedVerses,
   getBookById
-} from './bible-data.js?v=20261206_v1';
+} from './bible-data.js?v=20261206_v2';
 
 const STORAGE_PREFIX = 'bible_app_';
 const AUTH_TOKEN_KEY = `${STORAGE_PREFIX}auth_token`;
@@ -1156,13 +1157,28 @@ export function setLastSelectedChapter(bookId, chapter, verse = null) {
 }
 
 // ── Chapter & Verse Completion Helpers ──────────────────────────
+function getEffectiveChapterTotal(bookId, chapter, baseTotal, completedVerses = null, modePred = null) {
+  const total = Number(baseTotal) || getChapterVerseCount(bookId, chapter);
+  if (total <= 0) return 0;
+  const omitted = getChapterOmittedVerses(bookId, chapter);
+  if (omitted.length === 0) return total;
+  let missingOmitted = 0;
+  for (const vNum of omitted) {
+    const vRec = completedVerses ? completedVerses[String(vNum)] : null;
+    const isDone = vRec && (modePred ? modePred(vRec) : true);
+    if (!isDone) missingOmitted++;
+  }
+  return Math.max(1, total - missingOmitted);
+}
+
 export function isChapterRecordFullyRead(rec) {
   if (!rec) return false;
-  const total = Math.max(
+  const rawTotal = Math.max(
     Number(rec.totalVerses) || 0,
     Number(rec.versesCount) || 0,
     getChapterVerseCount(rec.bookId, rec.chapter)
   );
+  const total = getEffectiveChapterTotal(rec.bookId, rec.chapter, rawTotal, rec.completedVerses, v => v && v.isRead);
   const readCount = Object.values(rec.completedVerses || {}).filter(v => v && v.isRead).length;
   if (total > 0 && readCount >= total) return true;
   if (rec.isFullyRead === true) {
@@ -1180,7 +1196,8 @@ export function isChapterRecordFullyRead(rec) {
 export function isChapterRecordFullySpoken(rec) {
   if (!rec) return false;
   if (rec.isFullySpoken === true) return true;
-  const total = Math.max(Number(rec.totalVerses) || 0, Number(rec.versesCount) || 0);
+  const rawTotal = Math.max(Number(rec.totalVerses) || 0, Number(rec.versesCount) || 0);
+  const total = getEffectiveChapterTotal(rec.bookId, rec.chapter, rawTotal, rec.completedVerses, v => v && v.isSpoken);
   if (total <= 0) return false;
   const spokenCount = Object.values(rec.completedVerses || {}).filter(v => v && v.isSpoken).length;
   return spokenCount >= total;
@@ -1189,7 +1206,8 @@ export function isChapterRecordFullySpoken(rec) {
 export function isChapterRecordFullyListened(rec) {
   if (!rec) return false;
   if (rec.isFullyListened === true) return true;
-  const total = Math.max(Number(rec.totalVerses) || 0, Number(rec.versesCount) || 0);
+  const rawTotal = Math.max(Number(rec.totalVerses) || 0, Number(rec.versesCount) || 0);
+  const total = getEffectiveChapterTotal(rec.bookId, rec.chapter, rawTotal, rec.completedVerses, v => v && v.isListened);
   if (total <= 0) return false;
   const listenedCount = Object.values(rec.completedVerses || {}).filter(v => v && v.isListened).length;
   return listenedCount >= total;
@@ -1197,13 +1215,14 @@ export function isChapterRecordFullyListened(rec) {
 
 export function isChapterRecordFullyTyped(rec, translationFilter = 'ALL') {
   if (!rec) return false;
-  const total = Math.max(Number(rec.totalVerses) || 0, Number(rec.versesCount) || 0);
+  const rawTotal = Math.max(Number(rec.totalVerses) || 0, Number(rec.versesCount) || 0);
+  const isTypedRec = v =>
+    v && (v.isTyped === true || (v.isTyped !== false && !v.isRead && !v.isSpoken && !v.isListened && ((v.count || 0) > 0 || (v.bestWpm || 0) > 0)));
+  const total = getEffectiveChapterTotal(rec.bookId, rec.chapter, rawTotal, rec.completedVerses, isTypedRec);
   if (translationFilter === 'ALL') {
     if (rec.isFullyTyped === true) return true;
     if (rec.isFullyCompleted === true && !rec.isFullyRead && rec.isRead !== true && !rec.isFullySpoken && rec.isSpoken !== true && !rec.isFullyListened && rec.isListened !== true) return true;
-    const typedCount = Object.values(rec.completedVerses || {}).filter(v =>
-      v && (v.isTyped === true || (v.isTyped !== false && !v.isRead && !v.isSpoken && !v.isListened && ((v.count || 0) > 0 || (v.bestWpm || 0) > 0)))
-    ).length;
+    const typedCount = Object.values(rec.completedVerses || {}).filter(isTypedRec).length;
     if (total > 0 && typedCount >= total) return true;
     if (typedCount === 0 && (rec.completedCount || 0) > 0 && rec.isRead !== true && rec.isSpoken !== true && rec.isListened !== true) return true;
     return false;
@@ -1456,14 +1475,19 @@ export function markVerseAsRead(bookId, chapter, verse, translation = 'ESV') {
   };
 
   const readVersesCount = Object.values(prevVerses).filter(v => v.isRead).length;
-  const isFullyRead = totalVerses > 0 && readVersesCount >= totalVerses;
+  const effectiveReadTotal = getEffectiveChapterTotal(bId, ch, totalVerses, prevVerses, v => v && v.isRead);
+  const isFullyRead = effectiveReadTotal > 0 && readVersesCount >= effectiveReadTotal;
   const typedVersesCount = Object.values(prevVerses).filter(v => v.isTyped).length;
-  const isFullyTyped = Boolean(prevChapter.isFullyTyped || (totalVerses > 0 && typedVersesCount >= totalVerses));
+  const effectiveTypedTotal = getEffectiveChapterTotal(bId, ch, totalVerses, prevVerses, v => v && v.isTyped);
+  const isFullyTyped = Boolean(prevChapter.isFullyTyped || (effectiveTypedTotal > 0 && typedVersesCount >= effectiveTypedTotal));
   const spokenVersesCount = Object.values(prevVerses).filter(v => v.isSpoken).length;
-  const isFullySpoken = Boolean(prevChapter.isFullySpoken || (totalVerses > 0 && spokenVersesCount >= totalVerses));
+  const effectiveSpokenTotal = getEffectiveChapterTotal(bId, ch, totalVerses, prevVerses, v => v && v.isSpoken);
+  const isFullySpoken = Boolean(prevChapter.isFullySpoken || (effectiveSpokenTotal > 0 && spokenVersesCount >= effectiveSpokenTotal));
   const listenedVersesCount = Object.values(prevVerses).filter(v => v.isListened).length;
-  const isFullyListened = Boolean(prevChapter.isFullyListened || (totalVerses > 0 && listenedVersesCount >= totalVerses));
-  const isFullyCompleted = Boolean(isFullyRead || isFullyTyped || isFullySpoken || isFullyListened || (totalVerses > 0 && Object.keys(prevVerses).length >= totalVerses));
+  const effectiveListenedTotal = getEffectiveChapterTotal(bId, ch, totalVerses, prevVerses, v => v && v.isListened);
+  const isFullyListened = Boolean(prevChapter.isFullyListened || (effectiveListenedTotal > 0 && listenedVersesCount >= effectiveListenedTotal));
+  const effectiveAllTotal = getEffectiveChapterTotal(bId, ch, totalVerses, prevVerses);
+  const isFullyCompleted = Boolean(isFullyRead || isFullyTyped || isFullySpoken || isFullyListened || (effectiveAllTotal > 0 && Object.keys(prevVerses).length >= effectiveAllTotal));
 
   store.chapters[key] = {
     ...prevChapter,
@@ -1790,8 +1814,9 @@ export function getChapterProgressSummary(bookId, chapter, translationFilter = '
     };
   }
 
-  const totalVerses = Math.max(Number(rec.totalVerses) || 0, canonicalTotal) || Number(rec.versesCount) || 0;
+  const rawTotalVerses = Math.max(Number(rec.totalVerses) || 0, canonicalTotal) || Number(rec.versesCount) || 0;
   const completedVersesObj = rec.completedVerses || {};
+  const totalVerses = getEffectiveChapterTotal(bookId, chapter, rawTotalVerses, completedVersesObj);
 
   const readVerseNums = [];
   const typedVerseNums = [];

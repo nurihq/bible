@@ -534,3 +534,17 @@ test('10. Omitted modern verses (e.g. Mark 7:16) are never randomly picked and s
     globalThis.fetch = origFetch;
   }
 });
+
+test('11. Completing all non-omitted verses of a chapter (e.g. Mark 7 without v16) marks chapter 100% complete', () => {
+  globalThis.localStorage.clear();
+  for (let v = 1; v <= 37; v++) {
+    if (v === 16) continue; // omitted in ESV/modern translations
+    api.markVerseAsRead(41, 7, v, 'ESV');
+  }
+  const summary = api.getChapterProgressSummary(41, 7, 'ALL');
+  assert.equal(summary.totalVerses, 36, 'Effective total verses for Mark 7 without v16 should be 36');
+  assert.equal(summary.readVersesCount, 36);
+  assert.equal(summary.isFullyRead, true, 'Mark 7 must be marked fully read when all 36 non-omitted verses are read');
+  assert.equal(summary.isFullyCompleted, true, 'Mark 7 must be marked fully completed');
+  assert.equal(api.isChapterRecordFullyRead(summary.record), true);
+});
