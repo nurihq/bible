@@ -7683,6 +7683,32 @@ body.about-active-view .main-content {
   text-align: center;
 }
 
+.vie-width-row {
+  gap: 0.55rem;
+}
+
+.vie-control-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 42px;
+}
+
+.vie-width-slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.vie-width-lbl {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 36px;
+  text-align: right;
+}
+
 #vie-case-btn.is-active {
   background: var(--primary);
   color: #ffffff;

@@ -1,8 +1,8 @@
 import {
   saveVerseImage,
   compressImageFileToBlob
-} from '../images-store.js?v=20261206_v4';
-import { trackEvent } from '../analytics.js?v=20261206_v4';
+} from '../images-store.js?v=20261206_v5';
+import { trackEvent } from '../analytics.js?v=20261206_v5';
 
 export const IMAGE_OVERLAY_FONTS = [
   { label: 'Classic Serif (Georgia)', value: 'Georgia, serif' },
@@ -343,6 +343,12 @@ export function openVerseImageEditor({
             </div>
           </div>
 
+          <div class="vie-control-row vie-width-row">
+            <label for="vie-width-slider" class="vie-control-label">Width</label>
+            <input type="range" id="vie-width-slider" class="vie-width-slider" min="35" max="96" step="1" value="${overlay.widthPct}" aria-label="Text box width" />
+            <span class="vie-width-lbl" id="vie-width-lbl">${overlay.widthPct}%</span>
+          </div>
+
           <div class="vie-control-row vie-style-row">
             <div class="vie-color-swatches" id="vie-color-swatches">
               ${QUICK_COLORS.map(c => `
@@ -373,6 +379,8 @@ export function openVerseImageEditor({
   const box = backdrop.querySelector('#vie-overlay-box');
   const quoteEl = backdrop.querySelector('#vie-overlay-quote');
   const sizeLbl = backdrop.querySelector('#vie-size-lbl');
+  const widthSlider = backdrop.querySelector('#vie-width-slider');
+  const widthLbl = backdrop.querySelector('#vie-width-lbl');
   const fileInput = backdrop.querySelector('#vie-file-input');
   const photoBtnLabel = backdrop.querySelector('.vie-photo-picker-btn');
   const saveBtn = backdrop.querySelector('#vie-save-btn');
@@ -388,6 +396,7 @@ export function openVerseImageEditor({
     quoteEl.style.textTransform = overlay.fontCase === 'uppercase' ? 'uppercase' : 'none';
     box.className = `vie-overlay-box bg-${overlay.textBg}`;
     sizeLbl.textContent = `${overlay.fontSize}px`;
+    if (widthLbl) widthLbl.textContent = `${overlay.widthPct}%`;
   }
   applyOverlayStyles();
 
@@ -466,6 +475,13 @@ export function openVerseImageEditor({
     caseBtn.classList.toggle('is-active', overlay.fontCase === 'uppercase');
     applyOverlayStyles();
   });
+
+  if (widthSlider) {
+    widthSlider.addEventListener('input', (e) => {
+      overlay.widthPct = Math.max(35, Math.min(96, Number(e.target.value) || 84));
+      applyOverlayStyles();
+    });
+  }
 
   const swatches = backdrop.querySelectorAll('.vie-swatch');
   const colorPicker = backdrop.querySelector('#vie-color-picker');
