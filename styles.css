@@ -7886,5 +7886,15 @@ body.about-active-view .main-content {
   flex-wrap: wrap;
 }
 
+.favorite-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.favorite-dots-menu {
+  right: 0;
+}
+
 
 

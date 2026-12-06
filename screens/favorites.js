@@ -3,11 +3,11 @@ import {
   removeVerseFavorite,
   updateFavoriteComment,
   setActiveModePref
-} from '../api.js?v=20261206_v5';
-import { getBookById } from '../bible-data.js?v=20261206_v5';
-import { trackEvent } from '../analytics.js?v=20261206_v5';
-import { navigate } from '../router.js?v=20261206_v5';
-import { shareVerseText, openVerseImageEditor } from '../components/verse-image-editor.js?v=20261206_v5';
+} from '../api.js?v=20261206_v6';
+import { getBookById } from '../bible-data.js?v=20261206_v6';
+import { trackEvent } from '../analytics.js?v=20261206_v6';
+import { navigate } from '../router.js?v=20261206_v6';
+import { shareVerseText, openVerseImageEditor } from '../components/verse-image-editor.js?v=20261206_v6';
 
 function escapeHtml(str) {
   return String(str || '')
@@ -259,24 +259,46 @@ export function renderFavoritesScreen(container) {
             ${fav.addedAt ? `<span class="favorite-meta-date">Saved ${formatDate(fav.addedAt)}</span>` : ''}
           </div>
           <div class="favorite-card-actions">
-            <button type="button" class="btn btn-primary btn-sm favorite-type-btn" data-action="type" title="Type this verse in single verse mode">
-              ⌨️ Type
+            <button type="button" class="votd-mobile-action-btn favorite-image-btn" data-action="image" title="Overlay onto photo" aria-label="Overlay onto photo">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
             </button>
-            <button type="button" class="btn btn-secondary btn-sm favorite-speak-btn" data-action="speak" title="Speak this verse aloud">
-              🗣️ Speak
+            <button type="button" class="votd-mobile-action-btn favorite-share-btn" data-action="share" title="Share verse" aria-label="Share verse">
+              <svg class="votd-share-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                <polyline points="16 6 12 2 8 6"/>
+                <line x1="12" y1="2" x2="12" y2="15"/>
+              </svg>
             </button>
-            <button type="button" class="btn btn-secondary btn-sm favorite-meditate-btn" data-action="draw" title="Draw and color this verse">
-              🎨 Draw
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm favorite-image-btn" data-action="image" title="Overlay this verse onto a photo">
-              🖼️ Image
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm favorite-share-btn" data-action="share" title="Share verse">
-              📤 Share
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm favorite-copy-btn" data-action="copy" title="Copy verse text to clipboard">
-              📋
-            </button>
+            <div class="votd-dots-wrapper favorite-dots-wrapper">
+              <button type="button" class="votd-mobile-action-btn votd-dots-btn favorite-dots-btn" data-action="toggle-menu" title="More actions" aria-label="More actions" aria-haspopup="true" aria-expanded="false">
+                <svg class="votd-dots-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="1.25" fill="currentColor"/>
+                  <circle cx="19" cy="12" r="1.25" fill="currentColor"/>
+                  <circle cx="5" cy="12" r="1.25" fill="currentColor"/>
+                </svg>
+              </button>
+              <div class="votd-dots-menu favorite-dots-menu" hidden>
+                <button type="button" class="votd-dots-item" data-action="read">
+                  <span class="dots-item-icon">📖</span><span>Read</span>
+                </button>
+                <button type="button" class="votd-dots-item" data-action="type">
+                  <span class="dots-item-icon">⌨️</span><span>Type</span>
+                </button>
+                <button type="button" class="votd-dots-item" data-action="speak">
+                  <span class="dots-item-icon">🗣️</span><span>Speak</span>
+                </button>
+                <button type="button" class="votd-dots-item" data-action="draw">
+                  <span class="dots-item-icon">🎨</span><span>Draw</span>
+                </button>
+                <button type="button" class="votd-dots-item" data-action="copy">
+                  <span class="dots-item-icon">📋</span><span>Copy</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -371,6 +393,35 @@ export function renderFavoritesScreen(container) {
         const chapter = Number(card.getAttribute('data-chapter'));
         const verse = Number(card.getAttribute('data-verse'));
         const action = btn.getAttribute('data-action');
+
+        if (action === 'toggle-menu') {
+          e.stopPropagation();
+          const wrapper = btn.closest('.favorite-dots-wrapper');
+          const menu = wrapper?.querySelector('.favorite-dots-menu');
+          if (!menu) return;
+          const willOpen = menu.hidden;
+          container.querySelectorAll('.favorite-dots-menu').forEach(m => {
+            m.hidden = true;
+            m.closest('.favorite-dots-wrapper')?.querySelector('.favorite-dots-btn')?.setAttribute('aria-expanded', 'false');
+          });
+          menu.hidden = !willOpen;
+          btn.setAttribute('aria-expanded', String(willOpen));
+          return;
+        }
+
+        // Close any open dots menu after selecting a menu item
+        const parentMenu = btn.closest('.favorite-dots-menu');
+        if (parentMenu) {
+          parentMenu.hidden = true;
+          parentMenu.closest('.favorite-dots-wrapper')?.querySelector('.favorite-dots-btn')?.setAttribute('aria-expanded', 'false');
+        }
+
+        if (action === 'read') {
+          setActiveModePref('read');
+          trackEvent('open_favorite_verse_read', { bookId, chapter, verse });
+          navigate(`/read/${bookId}/${chapter}?verse=${verse}`);
+          return;
+        }
 
         if (action === 'type') {
           setActiveModePref('type');
@@ -545,6 +596,20 @@ export function renderFavoritesScreen(container) {
       });
     }
   }
+
+  const closeMenusOutside = (e) => {
+    if (!container.isConnected) {
+      document.removeEventListener('pointerdown', closeMenusOutside);
+      return;
+    }
+    if (!e.target.closest('.favorite-dots-wrapper')) {
+      container.querySelectorAll('.favorite-dots-menu:not([hidden])').forEach(m => {
+        m.hidden = true;
+        m.closest('.favorite-dots-wrapper')?.querySelector('.favorite-dots-btn')?.setAttribute('aria-expanded', 'false');
+      });
+    }
+  };
+  document.addEventListener('pointerdown', closeMenusOutside);
 
   render();
 }
