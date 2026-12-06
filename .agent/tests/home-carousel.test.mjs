@@ -174,7 +174,8 @@ function setupBrowserEnv() {
       _html: '',
       set innerHTML(val) { this._html = String(val || ''); },
       get textContent() { return this._html.replace(/<[^>]*>/g, ''); },
-      get innerText() { return this._html.replace(/<[^>]*>/g, ''); }
+      get innerText() { return this._html.replace(/<[^>]*>/g, ''); },
+      get value() { return this._html.replace(/<[^>]*>/g, ''); }
     }),
     getElementById: () => null,
     querySelector: () => null
@@ -195,6 +196,7 @@ function setupBrowserEnv() {
 
 const { createContainer } = setupBrowserEnv();
 const api = await import(path.join(ROOT_DIR, 'api.js'));
+const bibleData = await import(path.join(ROOT_DIR, 'bible-data.js'));
 const home = await import(path.join(ROOT_DIR, 'screens/home.js'));
 
 function isVerseMarkedRead(bookId, chapter, verseNum) {
@@ -480,4 +482,55 @@ test('9. New users default to read mode, mode changes are remembered, and home c
 
   const homeSrc = fs.readFileSync(path.join(ROOT_DIR, 'screens/home.js'), 'utf8');
   assert.match(homeSrc, /navigate\(`\/\$\{mode\}\/\$\{verse\.bookId\}\/\$\{verse\.chapter\}\?verse=\$\{verse\.verse\}`\)/);
+});
+
+test('10. Omitted modern verses (e.g. Mark 7:16) are never randomly picked and self-heal if missing or empty', async () => {
+  assert.equal(bibleData.isOmittedModernVerse(41, 7, 16), true, 'Mark 7:16 must be flagged as omitted in modern translations');
+  assert.equal(bibleData.isOmittedModernVerse(43, 3, 16), false, 'John 3:16 must not be flagged as omitted');
+
+  for (let i = 0; i < 2000; i++) {
+    const ref = bibleData.getRandomVerseRef();
+    assert.equal(
+      bibleData.isOmittedModernVerse(ref.bookId, ref.chapter, ref.verse),
+      false,
+      `getRandomVerseRef must never return omitted verse ${ref.bookId}:${ref.chapter}:${ref.verse}`
+    );
+  }
+
+  // Simulate ESV Mark 7 where verse 16 is omitted (jumps 15 -> 17) and verse 16 is stale in verseObj
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ([
+      { verse: 15, text: 'There is nothing outside a person that by going into him can defile him.' },
+      { verse: 17, text: 'And when he had entered the house and left the people, his disciples asked him about the parable.' }
+    ])
+  });
+
+  try {
+    const staleMark716 = { bookId: 41, bookName: 'Mark', chapter: 7, verse: 16, text: '' };
+    await home.populateVerseText(staleMark716, 'ESV');
+    assert.ok(staleMark716.text && staleMark716.text.trim().length > 0, 'Omitted verse must self-heal to non-empty text');
+    assert.ok([15, 17].includes(staleMark716.verse), `Omitted verse must heal to an existing verse in Mark 7 (got ${staleMark716.verse})`);
+
+    // Also verify stale Mark 7:16 in localStorage self-heals on renderLandingScreen
+    globalThis.localStorage.clear();
+    const now = new Date();
+    const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const epochDays = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    const staleDaily = { bookId: 41, bookName: 'Mark', chapter: 7, verse: 16, text: '', theme: '', dayNum: epochDays, dateKey, translation: 'ESV' };
+    globalThis.localStorage.setItem('bible_app_daily_verse_v1', JSON.stringify(staleDaily));
+    globalThis.localStorage.setItem('bible_app_daily_history_v1', JSON.stringify({ dateKey, currentIndex: 0, history: [staleDaily] }));
+
+    const container = createContainer();
+    home.renderLandingScreen(container);
+    await new Promise(r => setTimeout(r, 25));
+
+    const quoteEl = container.querySelector('.votd-quote');
+    const titleEl = container.querySelector('.votd-ref-title');
+    assert.ok(quoteEl && !quoteEl.textContent.includes('Loading verse text'), 'Home card must not stay stuck on Loading verse text...');
+    assert.notEqual(titleEl?.textContent, 'Mark 7:16', 'Home card title must update away from omitted Mark 7:16');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });

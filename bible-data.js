@@ -1,5 +1,5 @@
 // Complete Canon Metadata (66 Books, 1,189 Chapters, ~31,100 Verses) & 22 Bible Translations
-import { VERSE_COUNTS } from './verse-counts.js?v=20261128_v20';
+import { VERSE_COUNTS } from './verse-counts.js?v=20261206_v1';
 
 export const TOTAL_BIBLE_CHAPTERS = 1189;
 export const TOTAL_OT_CHAPTERS = 929;
@@ -35,10 +35,35 @@ export function getVerseRefByIndex(targetIdx = 0) {
   return { bookId: 43, chapter: 3, verse: 16 };
 }
 
+// Canonical verses omitted in modern critical-text translations (ESV, NIV, NASB, NLT, CSB, etc.)
+export const OMITTED_MODERN_VERSES = new Set([
+  '40:17:21', // Matthew 17:21
+  '40:18:11', // Matthew 18:11
+  '40:23:14', // Matthew 23:14
+  '41:7:16',  // Mark 7:16
+  '41:9:44',  // Mark 9:44
+  '41:9:46',  // Mark 9:46
+  '41:11:26', // Mark 11:26
+  '41:15:28', // Mark 15:28
+  '42:17:36', // Luke 17:36
+  '42:23:17', // Luke 23:17
+  '43:5:4',   // John 5:4
+  '44:8:37',  // Acts 8:37
+  '44:15:34', // Acts 15:34
+  '44:24:7',  // Acts 24:7
+  '44:28:29', // Acts 28:29
+  '45:16:24'  // Romans 16:24
+]);
+
+export function isOmittedModernVerse(bookId, chapter, verse) {
+  return OMITTED_MODERN_VERSES.has(`${Number(bookId)}:${Number(chapter)}:${Number(verse)}`);
+}
+
 export function getRandomVerseRef(exclude = null) {
-  for (let attempts = 0; attempts < 20; attempts++) {
+  for (let attempts = 0; attempts < 40; attempts++) {
     const targetIdx = Math.floor(Math.random() * TOTAL_BIBLE_VERSES);
     const ref = getVerseRefByIndex(targetIdx);
+    if (isOmittedModernVerse(ref.bookId, ref.chapter, ref.verse)) continue;
     if (!exclude || exclude.bookId !== ref.bookId || exclude.chapter !== ref.chapter || exclude.verse !== ref.verse) {
       return ref;
     }

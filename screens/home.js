@@ -17,7 +17,7 @@ import {
   createBookmark,
   updateBookmarkLocation,
   findBookmarkByName
-} from '../api.js?v=20261128_v20';
+} from '../api.js?v=20261206_v1';
 import {
   getBookById,
   getNextChapterRef,
@@ -28,10 +28,10 @@ import {
   fetchChapterVerses,
   getCachedChapterVerses,
   prefetchChapterVerses
-} from '../bible-data.js?v=20261128_v20';
-import { generateArtBackgroundSvg } from '../meditate-art.js?v=20261128_v20';
-import { trackEvent } from '../analytics.js?v=20261128_v20';
-import { navigate } from '../router.js?v=20261128_v20';
+} from '../bible-data.js?v=20261206_v1';
+import { generateArtBackgroundSvg } from '../meditate-art.js?v=20261206_v1';
+import { trackEvent } from '../analytics.js?v=20261206_v1';
+import { navigate } from '../router.js?v=20261206_v1';
 
 export { renderLandingScreen as renderHomeScreen };
 
@@ -176,48 +176,48 @@ export async function resolveDailyVerse(activeTranslation = 'ESV', forceNew = fa
     saveStoredDailyVerse(selected);
   }
 
-  // Fetch or retrieve actual text for the user's active translation
-  try {
-    const cached = getCachedChapterVerses(activeTranslation, selected.bookId, selected.chapter);
-    if (cached && cached.length > 0) {
-      const match = cached.find(v => Number(v.verse) === Number(selected.verse));
-      if (match && match.text) {
-        selected.text = match.text;
-      }
-    } else {
-      const loaded = await fetchChapterVerses(activeTranslation, selected.bookId, selected.chapter);
-      if (loaded && loaded.length > 0) {
-        const match = loaded.find(v => Number(v.verse) === Number(selected.verse));
-        if (match && match.text) {
-          selected.text = match.text;
-        }
-      }
-    }
-  } catch (e) {
-    // Keep fallback text if network unavailable
-  }
+  // Fetch or retrieve actual text for the user's active translation (self-heals if verse is omitted)
+  await populateVerseText(selected, activeTranslation);
 
   saveStoredDailyVerse(selected);
   return selected;
 }
 
-export async function populateVerseText(verseObj, activeTranslation = 'ESV') {
+export async function populateVerseText(verseObj, activeTranslation = 'ESV', depth = 0) {
   if (!verseObj) return verseObj;
   try {
-    const cached = getCachedChapterVerses(activeTranslation, verseObj.bookId, verseObj.chapter);
-    if (cached && cached.length > 0) {
-      const match = cached.find(v => Number(v.verse) === Number(verseObj.verse));
-      if (match && match.text) {
+    let verses = getCachedChapterVerses(activeTranslation, verseObj.bookId, verseObj.chapter);
+    if (!verses || verses.length === 0) {
+      verses = await fetchChapterVerses(activeTranslation, verseObj.bookId, verseObj.chapter);
+    }
+    if (verses && verses.length > 0) {
+      const match = verses.find(v => Number(v.verse) === Number(verseObj.verse));
+      if (match && typeof match.text === 'string' && match.text.trim()) {
         verseObj.text = match.text;
         return verseObj;
       }
-    }
-    const loaded = await fetchChapterVerses(activeTranslation, verseObj.bookId, verseObj.chapter);
-    if (loaded && loaded.length > 0) {
-      const match = loaded.find(v => Number(v.verse) === Number(verseObj.verse));
-      if (match && match.text) {
-        verseObj.text = match.text;
+
+      // Verse is omitted or empty in this translation (e.g. Mark 7:16 in ESV):
+      // self-heal in-place to a valid non-empty verse from the same chapter.
+      const validVerses = verses.filter(v => typeof v.text === 'string' && v.text.trim().length > 0);
+      if (validVerses.length > 0) {
+        const nearest = validVerses.reduce((best, cand) =>
+          Math.abs(Number(cand.verse) - Number(verseObj.verse)) < Math.abs(Number(best.verse) - Number(verseObj.verse)) ? cand : best
+        , validVerses[0]);
+        verseObj.verse = Number(nearest.verse);
+        verseObj.text = nearest.text;
+        return verseObj;
       }
+    }
+
+    if (depth < 2) {
+      const fresh = pickRandomBibleVerse({ bookId: verseObj.bookId, chapter: verseObj.chapter, verse: verseObj.verse });
+      verseObj.bookId = fresh.bookId;
+      verseObj.bookName = fresh.bookName;
+      verseObj.chapter = fresh.chapter;
+      verseObj.verse = fresh.verse;
+      verseObj.text = '';
+      return populateVerseText(verseObj, activeTranslation, depth + 1);
     }
   } catch (e) {}
   return verseObj;
@@ -252,6 +252,18 @@ export function renderLandingScreen(container) {
     }
   }
 
+  function syncActiveCardFromVerse(verseObj) {
+    if (!verseObj) return;
+    const titleEl = container.querySelector('.votd-ref-title');
+    if (titleEl) {
+      titleEl.textContent = `${verseObj.bookName} ${verseObj.chapter}:${verseObj.verse}`;
+    }
+    const quoteEl = container.querySelector('.votd-quote');
+    if (quoteEl && verseObj.text) {
+      quoteEl.textContent = `“${verseObj.text}”`;
+    }
+  }
+
   // Ensure a queue of upcoming random verses is always preloaded and ready instantly
   function ensurePreloadedVerses() {
     const needed = Math.max(0, (historyIndex + 3) - verseHistory.length);
@@ -266,12 +278,8 @@ export function renderLandingScreen(container) {
         prefetchChapterVerses(activeTranslation, newVerse.bookId, newVerse.chapter);
       }
       populateVerseText(newVerse, activeTranslation).then(() => {
-        // If current card is viewing this verse, update text
         if (verseHistory[historyIndex] === newVerse) {
-          const quoteEl = container.querySelector('.votd-quote');
-          if (quoteEl && newVerse.text) {
-            quoteEl.textContent = `“${newVerse.text}”`;
-          }
+          syncActiveCardFromVerse(newVerse);
         }
         persistCurrentState();
       });
@@ -287,10 +295,7 @@ export function renderLandingScreen(container) {
   if (curAtInit && !curAtInit.text) {
     populateVerseText(curAtInit, activeTranslation).then(() => {
       if (getActiveVerse() === curAtInit) {
-        const quoteEl = container.querySelector('.votd-quote');
-        if (quoteEl && curAtInit.text) {
-          quoteEl.textContent = `“${curAtInit.text}”`;
-        }
+        syncActiveCardFromVerse(curAtInit);
       }
       persistCurrentState();
     });
@@ -332,10 +337,7 @@ export function renderLandingScreen(container) {
         if (!cur.text) {
           populateVerseText(cur, activeTranslation).then(() => {
             if (historyIndex < verseHistory.length && verseHistory[historyIndex] === cur) {
-              const quoteEl = container.querySelector('.votd-quote');
-              if (quoteEl && cur.text) {
-                quoteEl.textContent = `“${cur.text}”`;
-              }
+              syncActiveCardFromVerse(cur);
               persistCurrentState();
             }
           });
@@ -379,10 +381,7 @@ export function renderLandingScreen(container) {
         if (!cur.text) {
           populateVerseText(cur, activeTranslation).then(() => {
             if (historyIndex < verseHistory.length && verseHistory[historyIndex] === cur) {
-              const quoteEl = container.querySelector('.votd-quote');
-              if (quoteEl && cur.text) {
-                quoteEl.textContent = `“${cur.text}”`;
-              }
+              syncActiveCardFromVerse(cur);
               persistCurrentState();
             }
           });
