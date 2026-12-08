@@ -8,16 +8,16 @@ import {
   deleteBookmarkHistoryEntry,
   setActiveModePref,
   getPreferredTranslation
-} from '../api.js?v=20261206_v8';
+} from '../api.js?v=20261208_v1';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
   getBookById,
   fetchChapterVerses
-} from '../bible-data.js?v=20261206_v8';
-import { trackEvent } from '../analytics.js?v=20261206_v8';
-import { navigate } from '../router.js?v=20261206_v8';
-import { shareVerseText, openVerseImageEditor } from '../components/verse-image-editor.js?v=20261206_v8';
+} from '../bible-data.js?v=20261208_v1';
+import { trackEvent } from '../analytics.js?v=20261208_v1';
+import { navigate } from '../router.js?v=20261208_v1';
+import { shareVerseText, openVerseImageEditor } from '../components/verse-image-editor.js?v=20261208_v1';
 
 function escapeHtml(str) {
   return String(str || '')

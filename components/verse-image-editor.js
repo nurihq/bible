@@ -1,8 +1,8 @@
 import {
   saveVerseImage,
   compressImageFileToBlob
-} from '../images-store.js?v=20261206_v8';
-import { trackEvent } from '../analytics.js?v=20261206_v8';
+} from '../images-store.js?v=20261208_v1';
+import { trackEvent } from '../analytics.js?v=20261208_v1';
 
 export const IMAGE_OVERLAY_FONTS = [
   { label: 'Classic Serif (Georgia)', value: 'Georgia, serif' },

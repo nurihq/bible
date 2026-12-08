@@ -569,3 +569,31 @@ test('12. Share and Image overlay actions exist on Favorites, Bookmarks, Navbar,
   assert.match(imgScreenSrc, /shareRenderedVerseImage/, 'Images screen must support sharing saved images');
   assert.match(editorSrc, /navigator\.share/, 'Image editor must support native sharing');
 });
+
+test('13. SEO overhaul: semantic pre-render HTML, trailing-slash canonicals, raster og:image, and clean sitemap', () => {
+  const slugs = ['', 'read', 'type', 'speak', 'listen', 'draw', 'progress', 'about', 'charities'];
+  for (const slug of slugs) {
+    const filePath = slug ? path.join(ROOT_DIR, slug, 'index.html') : path.join(ROOT_DIR, 'index.html');
+    const html = fs.readFileSync(filePath, 'utf8');
+    const expectedUrl = slug ? `https://promisestocreation.org/${slug}/` : 'https://promisestocreation.org/';
+
+    assert.match(html, /<section class="seo-prerender">/, `${filePath} must include semantic .seo-prerender content`);
+    assert.match(html, /<h1>.+<\/h1>/, `${filePath} must include a pre-rendered <h1>`);
+    assert.match(html, /<a href="\/[^"]*">/, `${filePath} must include crawlable internal links`);
+    assert.ok(html.includes(`<link rel="canonical" href="${expectedUrl}">`), `${filePath} canonical must match ${expectedUrl}`);
+    assert.ok(html.includes(`<meta property="og:url" content="${expectedUrl}">`), `${filePath} og:url must match ${expectedUrl}`);
+    assert.ok(html.includes('https://promisestocreation.org/og-preview.png'), `${filePath} must use raster og-preview.png`);
+    assert.ok(!html.includes('og:image" content="https://promisestocreation.org/favicon.svg'), `${filePath} must not use SVG og:image`);
+    assert.ok(html.includes('summary_large_image'), `${filePath} must use summary_large_image`);
+    assert.ok(html.includes('application/ld+json'), `${filePath} must include JSON-LD structured data`);
+  }
+
+  assert.ok(fs.existsSync(path.join(ROOT_DIR, 'og-preview.png')), 'og-preview.png must exist');
+  const sitemap = fs.readFileSync(path.join(ROOT_DIR, 'sitemap.xml'), 'utf8');
+  assert.ok(!sitemap.includes('llms.txt'), 'sitemap.xml should not list llms.txt');
+  assert.ok(!sitemap.includes('#/'), 'sitemap.xml must not list hash URLs');
+  for (const slug of slugs) {
+    const expectedUrl = slug ? `https://promisestocreation.org/${slug}/` : 'https://promisestocreation.org/';
+    assert.ok(sitemap.includes(`<loc>${expectedUrl}</loc>`), `sitemap.xml must include ${expectedUrl}`);
+  }
+});
