@@ -577,7 +577,8 @@ test('13. SEO overhaul: semantic pre-render HTML, trailing-slash canonicals, ras
     const html = fs.readFileSync(filePath, 'utf8');
     const expectedUrl = slug ? `https://promisestocreation.org/${slug}/` : 'https://promisestocreation.org/';
 
-    assert.match(html, /<section class="seo-prerender">/, `${filePath} must include semantic .seo-prerender content`);
+    assert.match(html, /<noscript>\s*<section class="seo-prerender">/, `${filePath} must wrap .seo-prerender in <noscript> to prevent refresh flash`);
+    assert.match(html, /<\/section>\s*<\/noscript>/, `${filePath} must close </noscript> after .seo-prerender`);
     assert.match(html, /<h1>.+<\/h1>/, `${filePath} must include a pre-rendered <h1>`);
     assert.match(html, /<a href="\/[^"]*">/, `${filePath} must include crawlable internal links`);
     assert.ok(html.includes(`<link rel="canonical" href="${expectedUrl}">`), `${filePath} canonical must match ${expectedUrl}`);
